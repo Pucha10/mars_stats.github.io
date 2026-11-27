@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="SETI - wyniki" />
+        <title>SETI - wyniki</title>
+        <link rel="stylesheet" href="css/style.css" />
+        <style>
+            .seti-card {
+                background: #fff;
+                border-radius: 12px;
+                padding: 20px;
+                margin-bottom: 25px;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            }
+            .seti-hidden { display: none !important; }
+            .seti-title { margin: 0 0 15px; color: #0f172a; }
+            .seti-rows { display: grid; gap: 10px; margin-bottom: 16px; }
+            .seti-row {
+                display: grid;
+                grid-template-columns: 28px 1fr 120px;
+                gap: 10px;
+                align-items: center;
+            }
+            .seti-row-num { font-weight: 700; color: #64748b; text-align: center; }
+            .seti-input {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 10px 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                font-size: 15px;
+                background: #fff;
+            }
+            .seti-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+            .seti-field label { font-weight: 700; font-size: 13px; color: #334155; }
+            .seti-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+            .seti-error { color: #d93025; font-weight: 600; margin: 0 0 12px; }
+            .seti-list { display: grid; gap: 14px; }
+            .seti-game {
+                background: #fff;
+                border-radius: 12px;
+                padding: 16px 18px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+                display: grid;
+                gap: 12px;
+            }
+            .seti-game-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+            .seti-game-num { font-weight: 800; font-size: 17px; color: #0f172a; }
+            .seti-game-date { font-size: 12px; color: #64748b; }
+            .seti-scores { display: grid; gap: 6px; }
+            .seti-score {
+                display: flex;
+                justify-content: space-between;
+                padding: 8px 12px;
+                border-radius: 8px;
+                background: #f1f5f9;
+                font-size: 15px;
+            }
+            .seti-score.is-winner { background: #dcfce7; font-weight: 700; color: #166534; }
+            .seti-score b { font-variant-numeric: tabular-nums; }
+            .seti-game-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+            .seti-photo { font-weight: 600; font-size: 13px; text-decoration: none; }
+            .seti-empty { text-align: center; padding: 25px; background: #fff; border-radius: 8px; color: #475569; }
+            .seti-aliens { display: flex; flex-wrap: wrap; gap: 8px; }
+            .seti-alien-chip {
+                border: 1px solid #cbd5e1;
+                background: #f8fafc;
+                color: #334155;
+                border-radius: 999px;
+                padding: 8px 14px;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .seti-alien-chip.is-on { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+            .seti-alien-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+            .seti-game-aliens { display: flex; flex-wrap: wrap; gap: 6px; }
+            .seti-alien-tag { background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+            .seti-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #fff; border-radius: 999px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 16px; }
+            .seti-tab { border: 0; background: none; padding: 8px 18px; border-radius: 999px; font-weight: 700; color: #475569; cursor: pointer; font-size: 14px; }
+            .seti-tab.is-active { background: #0f172a; color: #fff; }
+            .seti-stats { display: grid; gap: 18px; }
+            .seti-stat-card { background: #fff; border-radius: 12px; padding: 16px 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+            .seti-stat-card h3 { margin: 0 0 12px; font-size: 16px; color: #0f172a; }
+            .seti-player-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+            .seti-pstat { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+            .seti-pstat-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #0f172a; }
+            .seti-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+            .seti-kpis div { display: grid; gap: 2px; }
+            .seti-kpis span { font-size: 11px; color: #64748b; }
+            .seti-kpis b { font-size: 16px; color: #0f172a; font-variant-numeric: tabular-nums; }
+            .wr-high { color: #166534; } .wr-mid { color: #b45309; } .wr-low { color: #b91c1c; }
+            .seti-bars { display: grid; gap: 8px; }
+            .seti-bar { display: grid; grid-template-columns: 120px 1fr 110px; gap: 10px; align-items: center; font-size: 14px; }
+            .seti-bar-track { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+            .seti-bar-fill { height: 100%; background: #4f46e5; border-radius: inherit; }
+            .seti-bar-val { text-align: right; font-variant-numeric: tabular-nums; color: #334155; }
+            .seti-note { font-size: 12px; color: #64748b; margin: 10px 0 0; }
+            @media (max-width: 480px) {
+                .seti-kpis b { font-size: 14px; }
+                .seti-bar { grid-template-columns: 90px 1fr 90px; font-size: 13px; }
+                .seti-row { grid-template-columns: 22px 1fr 90px; gap: 8px; }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <header class="main-header">
+                <div class="header-actions" style="width: 100%; justify-content: space-between; display: flex; flex-wrap: wrap; gap: 10px">
+                    <button id="btn-toggle-form" class="btn-primary" onclick="toggleSetiForm()">
+                        <span class="icon">+</span> Nowa Gra
+                    </button>
+                    <a href="index.html" class="btn-secondary"><span class="icon">⬅️</span> Strona główna</a>
+                </div>
+            </header>
+
+            <!-- FORMULARZ NOWEJ GRY -->
+            <div id="seti-form" class="seti-card seti-hidden">
+                <h3 class="seti-title">🛸 Nowa gra w SETI</h3>
+                <div id="seti-rows" class="seti-rows"></div>
+                <div class="seti-field">
+                    <label>👽 Kosmici w tej grze (max 2)</label>
+                    <div id="seti-aliens" class="seti-aliens"></div>
+                </div>
+                <div class="seti-field">
+                    <label for="seti-image">🖼️ Zdjęcie planszy (opcjonalne)</label>
+                    <input type="file" id="seti-image" accept="image/*" class="seti-input" />
+                </div>
+                <p id="seti-error" class="seti-error seti-hidden"></p>
+                <div class="seti-actions">
+                    <button id="seti-save" class="btn-primary" onclick="saveSetiGame()">💾 Zapisz grę</button>
+                    <button class="btn-secondary" onclick="toggleSetiForm(false)">Anuluj</button>
+                </div>
+            </div>
+
+            <h2 class="seti-title">🛸 SETI</h2>
+            <div class="seti-tabs" role="tablist">
+                <button class="seti-tab is-active" data-tab="games" onclick="showSetiTab('games')">Rozgrywki</button>
+                <button class="seti-tab" data-tab="stats" onclick="showSetiTab('stats')">Statystyki</button>
+            </div>
+            <div id="seti-list" class="seti-list">
+                <div class="seti-empty">Wczytywanie…</div>
+            </div>
+            <div id="seti-stats" class="seti-stats seti-hidden"></div>
+        </div>
+
+        <script src="js/supaBaseScript.js"></script>
+        <script src="js/seti.js"></script>
+    </body>
+</html>
