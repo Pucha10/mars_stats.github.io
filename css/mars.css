@@ -252,9 +252,15 @@ button {
 .leader.is-top .leader-wins {
     color: var(--accent);
 }
+.leader {
+    min-width: 0;
+}
 .leader-name {
     font-weight: 700;
     margin-top: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .leader-sub {
     font-size: 12px;

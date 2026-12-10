@@ -2,218 +2,108 @@
 <html lang="pl">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content="SETI - wyniki" />
-        <title>SETI - wyniki</title>
-        <link rel="stylesheet" href="css/style.css" />
-        <style>
-            .seti-card {
-                background: #fff;
-                border-radius: 12px;
-                padding: 20px;
-                margin-bottom: 25px;
-                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-            }
-            .seti-hidden { display: none !important; }
-            .seti-title { margin: 0 0 15px; color: #0f172a; }
-            .seti-rows { display: grid; gap: 10px; margin-bottom: 16px; }
-            .seti-row {
-                display: grid;
-                grid-template-columns: 28px 1fr 1.3fr 100px;
-                grid-template-areas: "num player corp score";
-                gap: 10px;
-                align-items: center;
-            }
-            .seti-row-num { grid-area: num; }
-            .seti-player { grid-area: player; }
-            .seti-corp { grid-area: corp; }
-            .seti-score-input { grid-area: score; }
-            .seti-score-who { display: flex; flex-direction: column; gap: 1px; }
-            .seti-score-corp { font-size: 12px; font-weight: 500; color: #64748b; }
-            .seti-score.is-winner .seti-score-corp { color: #15803d; }
-            .seti-score { align-items: center; }
-            /* tabela korporacji */
-            .seti-ctable { display: grid; gap: 4px; }
-            .seti-crow { display: grid; grid-template-columns: minmax(0, 1fr) 44px 48px 64px 60px 60px; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 8px; background: #f8fafc; font-size: 14px; font-variant-numeric: tabular-nums; }
-            .seti-crow > span:not(.seti-cname) { text-align: center; }
-            .seti-crow-head { background: #0f172a; color: #fff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
-            .seti-crow.is-empty { opacity: .4; }
-            .seti-cname { font-weight: 700; color: #0f172a; overflow-wrap: break-word; }
-            /* klikalne karty graczy */
-            button.seti-pstat { font: inherit; text-align: left; background: #fff; cursor: pointer; width: 100%; transition: border-color .15s, box-shadow .15s; }
-            button.seti-pstat:hover, button.seti-pstat:focus-visible { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,.15); outline: none; }
-            .seti-pstat-more { font-size: 12px; font-weight: 700; color: #4f46e5; }
-            /* modal gracza */
-            body.seti-modal-open { overflow: hidden; }
-            .seti-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
-            .seti-modal-box { background: #fff; border-radius: 14px; width: 100%; max-width: 640px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 18px 20px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
-            .seti-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
-            .seti-modal-head h3 { margin: 0; font-size: 19px; color: #0f172a; }
-            .seti-modal-close { border: 0; background: #f1f5f9; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; flex-shrink: 0; }
-            .seti-mkpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
-            .seti-mkpis div { background: #f8fafc; border-radius: 10px; padding: 10px 4px; display: grid; gap: 2px; text-align: center; }
-            .seti-mkpis b { font-size: 18px; color: #0f172a; font-variant-numeric: tabular-nums; }
-            .seti-mkpis span { font-size: 11px; color: #64748b; }
-            .seti-mhighlights { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
-            .seti-mhighlights div { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
-            .seti-mhighlights span { font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 700; }
-            .seti-mhighlights b { color: #0f172a; font-size: 14px; }
-            .seti-mhighlights small { color: #475569; font-size: 12px; }
-            .seti-mh { margin: 16px 0 8px; font-size: 14px; color: #334155; }
-            .seti-mrecent { display: grid; gap: 4px; }
-            .seti-mrecent div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: #f1f5f9; font-size: 13px; }
-            .seti-mrecent div.is-win { background: #dcfce7; color: #166534; }
-            .seti-row-num { font-weight: 700; color: #64748b; text-align: center; }
-            .seti-input {
-                width: 100%;
-                box-sizing: border-box;
-                padding: 10px 12px;
-                border: 1px solid #cbd5e1;
-                border-radius: 8px;
-                font-size: 15px;
-                background: #fff;
-            }
-            .seti-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
-            .seti-field label { font-weight: 700; font-size: 13px; color: #334155; }
-            .seti-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-            .seti-error { color: #d93025; font-weight: 600; margin: 0 0 12px; }
-            .seti-list { display: grid; gap: 14px; }
-            .seti-game {
-                background: #fff;
-                border-radius: 12px;
-                padding: 16px 18px;
-                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-                display: grid;
-                gap: 12px;
-            }
-            .seti-game-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-            .seti-game-num { font-weight: 800; font-size: 17px; color: #0f172a; }
-            .seti-game-date { font-size: 12px; color: #64748b; }
-            .seti-scores { display: grid; gap: 6px; }
-            .seti-score {
-                display: flex;
-                justify-content: space-between;
-                padding: 8px 12px;
-                border-radius: 8px;
-                background: #f1f5f9;
-                font-size: 15px;
-            }
-            .seti-score.is-winner { background: #dcfce7; font-weight: 700; color: #166534; }
-            .seti-score b { font-variant-numeric: tabular-nums; }
-            .seti-game-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-            .seti-photo { font-weight: 600; font-size: 13px; text-decoration: none; }
-            .seti-empty { text-align: center; padding: 25px; background: #fff; border-radius: 8px; color: #475569; }
-            .seti-aliens { display: flex; flex-wrap: wrap; gap: 8px; }
-            .seti-alien-chip {
-                border: 1px solid #cbd5e1;
-                background: #f8fafc;
-                color: #334155;
-                border-radius: 999px;
-                padding: 8px 14px;
-                font-size: 14px;
-                font-weight: 600;
-                cursor: pointer;
-            }
-            .seti-alien-chip.is-on { background: #4f46e5; border-color: #4f46e5; color: #fff; }
-            .seti-alien-chip:disabled { opacity: 0.45; cursor: not-allowed; }
-            .seti-game-aliens { display: flex; flex-wrap: wrap; gap: 6px; }
-            .seti-alien-tag { background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
-            .seti-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #fff; border-radius: 999px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 16px; }
-            .seti-tab { border: 0; background: none; padding: 8px 18px; border-radius: 999px; font-weight: 700; color: #475569; cursor: pointer; font-size: 14px; }
-            .seti-tab.is-active { background: #0f172a; color: #fff; }
-            .seti-stats { display: grid; gap: 18px; }
-            .seti-stat-card { background: #fff; border-radius: 12px; padding: 16px 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
-            .seti-stat-card h3 { margin: 0 0 12px; font-size: 16px; color: #0f172a; }
-            .seti-player-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-            .seti-pstat { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
-            .seti-pstat-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #0f172a; }
-            .seti-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-            .seti-kpis div { display: grid; gap: 2px; }
-            .seti-kpis span { font-size: 11px; color: #64748b; }
-            .seti-kpis b { font-size: 16px; color: #0f172a; font-variant-numeric: tabular-nums; }
-            .wr-high { color: #166534; } .wr-mid { color: #b45309; } .wr-low { color: #b91c1c; }
-            .seti-bars { display: grid; gap: 8px; }
-            .seti-bar { display: grid; grid-template-columns: 120px 1fr 110px; gap: 10px; align-items: center; font-size: 14px; }
-            .seti-bar-track { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
-            .seti-bar-fill { height: 100%; background: #4f46e5; border-radius: inherit; }
-            .seti-bar-val { text-align: right; font-variant-numeric: tabular-nums; color: #334155; }
-            .seti-note { font-size: 12px; color: #64748b; margin: 10px 0 0; }
-            @media (max-width: 480px) {
-                .seti-kpis b { font-size: 14px; }
-                .seti-bar { grid-template-columns: 90px 1fr 90px; font-size: 13px; }
-                .seti-row {
-                    grid-template-columns: 22px 1fr 84px;
-                    grid-template-areas: "num player score" ". corp corp";
-                    gap: 6px 8px;
-                    padding-bottom: 8px;
-                    border-bottom: 1px dashed #e2e8f0;
-                }
-                .seti-crow { grid-template-columns: repeat(4, 1fr); gap: 2px 4px; padding: 7px 8px; font-size: 13px; }
-                .seti-crow .seti-cname { grid-column: 1 / -1; }
-                .seti-crow-head { font-size: 10px; }
-                .seti-crow-head > span:first-child { display: none; }
-                .seti-col-best { display: none; }
-                .seti-mkpis { grid-template-columns: repeat(3, 1fr); }
-                .seti-mkpis b { font-size: 16px; }
-                .seti-mhighlights { grid-template-columns: 1fr; }
-                .seti-modal { padding: 0; align-items: flex-end; }
-                .seti-modal-box { border-radius: 14px 14px 0 0; max-height: 92vh; max-height: 92dvh; padding: 16px 14px 20px; }
-            }
-        </style>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="description" content="SETI – wyniki, korporacje i kosmici" />
+        <meta name="theme-color" content="#090a16" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="SETI" />
+        <meta name="format-detection" content="telephone=no" />
+        <link
+            rel="icon"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23141629'/%3E%3Cpath d='M14 40 Q32 8 50 40' stroke='%235eead4' stroke-width='5' fill='none'/%3E%3Ccircle cx='32' cy='40' r='5' fill='%238b5cf6'/%3E%3C/svg%3E"
+        />
+        <title>SETI · Mars Stats</title>
+        <link rel="stylesheet" href="css/mars.css" />
+        <link rel="stylesheet" href="css/remik.css" />
+        <link rel="stylesheet" href="css/seti.css" />
     </head>
     <body>
-        <div class="container">
-            <header class="main-header">
-                <div class="header-actions" style="width: 100%; justify-content: space-between; display: flex; flex-wrap: wrap; gap: 10px">
-                    <button id="btn-toggle-form" class="btn-primary" onclick="toggleSetiForm()">
-                        <span class="icon">+</span> Nowa Gra
-                    </button>
-                    <a href="index.html" class="btn-secondary"><span class="icon">⬅️</span> Strona główna</a>
-                </div>
-            </header>
+        <header class="topbar">
+            <div class="topbar-inner">
+                <a class="brand" href="index.html" aria-label="Mars Stats – strona główna">
+                    <span class="brand-planet" aria-hidden="true"></span>
+                    <span>Mars<b>Stats</b></span>
+                </a>
+                <nav class="games-nav" aria-label="Gry">
+                    <a href="index.html">🪐 Mars</a>
+                    <a href="remik_stats.html">🎴 Remik</a>
+                    <a href="tysiac.html">🃏 Tysiąc</a>
+                    <a href="gra_o_tron.html">👑 Gra o tron</a>
+                    <a href="rumikub.html">🀄 Rumikub</a>
+                    <a href="seti.html" class="is-here" aria-current="page">🛸 SETI</a>
+                    <a href="world-cup-login.html">⚽ Mundial</a>
+                </nav>
+            </div>
+        </header>
 
-            <!-- FORMULARZ NOWEJ GRY -->
-            <div id="seti-form" class="seti-card seti-hidden">
-                <h3 class="seti-title">🛸 Nowa gra w SETI</h3>
-                <div id="seti-rows" class="seti-rows"></div>
-                <div class="seti-field">
-                    <label>👽 Kosmici w tej grze (max 2)</label>
-                    <div id="seti-aliens" class="seti-aliens"></div>
-                </div>
-                <div class="seti-field">
-                    <label for="seti-image">🖼️ Zdjęcie planszy (opcjonalne)</label>
-                    <input type="file" id="seti-image" accept="image/*" class="seti-input" />
-                </div>
-                <p id="seti-error" class="seti-error seti-hidden"></p>
-                <div class="seti-actions">
-                    <button id="seti-save" class="btn-primary" onclick="saveSetiGame()">💾 Zapisz grę</button>
-                    <button class="btn-secondary" onclick="toggleSetiForm(false)">Anuluj</button>
+        <main class="page">
+            <section class="hero">
+                <p class="eyebrow">Gra planszowa · 1–4 graczy</p>
+                <h1>SETI</h1>
+                <div id="hero-summary" class="hero-summary" aria-live="polite"></div>
+            </section>
+
+            <div class="tabs-bar">
+                <div class="tabs" role="tablist" aria-label="Widok">
+                    <button class="tab is-active" role="tab" aria-selected="true" data-tab="games">Rozgrywki</button>
+                    <button class="tab" role="tab" aria-selected="false" data-tab="stats">Statystyki</button>
                 </div>
             </div>
 
-            <h2 class="seti-title">🛸 SETI</h2>
-            <div class="seti-tabs" role="tablist">
-                <button class="seti-tab is-active" data-tab="games" onclick="showSetiTab('games')">Rozgrywki</button>
-                <button class="seti-tab" data-tab="stats" onclick="showSetiTab('stats')">Statystyki</button>
-            </div>
-            <div id="seti-list" class="seti-list">
-                <div class="seti-empty">Wczytywanie…</div>
-            </div>
-            <div id="seti-stats" class="seti-stats seti-hidden"></div>
+            <section id="view-games">
+                <div id="player-filter" class="chips" role="group" aria-label="Filtruj po graczu"></div>
+                <div id="games-list" class="games-list"><div class="empty">Wczytywanie gier…</div></div>
+            </section>
+
+            <section id="view-stats" class="view" hidden></section>
+        </main>
+
+        <button id="fab" class="fab" type="button"><span aria-hidden="true">＋</span> Nowa gra</button>
+
+        <!-- NOWA / EDYCJA GRY -->
+        <div id="game-sheet" class="sheet" hidden>
+            <div class="sheet-backdrop" data-close></div>
+            <form id="game-form" class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="form-title" novalidate>
+                <div class="sheet-head">
+                    <span class="sheet-grabber" aria-hidden="true"></span>
+                    <h2 id="form-title">Nowa gra</h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Zamknij">✕</button>
+                </div>
+                <div class="sheet-body">
+                    <div id="form-players" class="form-players"></div>
+                    <button type="button" id="add-player-row" class="btn btn-ghost btn-block">＋ Dodaj gracza</button>
+                    <h3 class="form-section">👽 Kosmici w tej grze <small id="alien-count" class="muted"></small></h3>
+                    <div id="alien-picker" class="chips alien-picker" role="group" aria-label="Kosmici" style="flex-wrap: wrap"></div>
+                    <label class="field">
+                        <span>Zdjęcie planszy <small id="f-img-current"></small></span>
+                        <input id="f-img" class="input input-file" type="file" accept="image/*" />
+                    </label>
+                    <p id="form-error" class="form-error" role="alert" hidden></p>
+                </div>
+                <div class="sheet-foot">
+                    <button type="button" class="btn btn-ghost" data-close>Anuluj</button>
+                    <button type="submit" id="form-save" class="btn btn-primary">Zapisz grę</button>
+                </div>
+            </form>
         </div>
 
-        <!-- KARTA GRACZA (modal) -->
-        <div id="seti-modal" class="seti-modal seti-hidden" onclick="if (event.target === this) closeSetiPlayer()">
-            <div class="seti-modal-box" role="dialog" aria-modal="true" aria-labelledby="seti-modal-title">
-                <div class="seti-modal-head">
-                    <h3>👤 <span id="seti-modal-title"></span></h3>
-                    <button type="button" class="seti-modal-close" onclick="closeSetiPlayer()" aria-label="Zamknij">✕</button>
+        <!-- KARTA GRACZA -->
+        <div id="player-sheet" class="sheet" hidden>
+            <div class="sheet-backdrop" data-close></div>
+            <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="player-title">
+                <div class="sheet-head">
+                    <span class="sheet-grabber" aria-hidden="true"></span>
+                    <h2 id="player-title"></h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Zamknij">✕</button>
                 </div>
-                <div id="seti-modal-body"></div>
+                <div id="player-body" class="sheet-body"></div>
             </div>
         </div>
 
         <script src="js/supaBaseScript.js"></script>
+        <script src="js/ui-core.js"></script>
         <script src="js/seti.js"></script>
     </body>
 </html>
