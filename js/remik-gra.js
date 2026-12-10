@@ -38,7 +38,7 @@ function render() {
         return;
     }
     A = analyzeGame(game, rounds);
-    document.title = `Gra #${game.game_number} – ${GAME.name} · Mars Stats`;
+    document.title = `Gra #${game.game_number} – ${GAME.name} · BoardGameStats`;
     $("#game-title").textContent = `Gra #${game.game_number}`;
     $("#game-sub").innerHTML = [
         live() ? '<span class="pill live">W toku</span>' : '<span class="pill">Zakończona</span>',

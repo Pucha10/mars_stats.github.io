@@ -42,7 +42,7 @@ function render() {
         return;
     }
     A = analyzeTysiac(game, rounds);
-    document.title = `Gra #${game.game_number} – Tysiąc · Mars Stats`;
+    document.title = `Gra #${game.game_number} – Tysiąc · BoardGameStats`;
     $("#game-title").textContent = `Gra #${game.game_number}`;
     $("#game-sub").innerHTML = [
         ongoing() ? '<span class="pill live">W toku</span>' : '<span class="pill">Zakończona</span>',

@@ -1,0 +1,195 @@
+/* Strona główna BoardGameStats (ładować PO mars.css) */
+:root {
+    --bg: #0c0c12;
+    --bg-2: #111118;
+    --surface: #17171f;
+    --surface-2: #20202b;
+    --line: #2a2a36;
+    --line-2: #3a3a4a;
+    --text: #f4f3fa;
+    --muted: #b1aec4;
+    --faint: #7c7990;
+    --accent: #a78bfa;
+    --accent-2: #6d28d9;
+    --accent-soft: rgba(167, 139, 250, 0.2);
+}
+body.home {
+    background:
+        radial-gradient(70% 45% at 0% 0%, rgba(255, 106, 61, 0.16), transparent 60%),
+        radial-gradient(60% 40% at 100% 10%, rgba(94, 234, 212, 0.12), transparent 60%),
+        radial-gradient(70% 50% at 50% 100%, rgba(167, 139, 250, 0.14), transparent 60%),
+        var(--bg);
+    background-attachment: fixed;
+}
+.home .page {
+    padding-bottom: calc(40px + var(--safe-b));
+}
+.home-hero h1 span {
+    background: linear-gradient(90deg, #ff6a3d, #f2b632, #34d399, #5eead4, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.home-lead {
+    margin: 10px 0 0;
+    max-width: 520px;
+    color: var(--muted);
+    font-size: 16px;
+}
+.home-total {
+    margin: 10px 0 0;
+    font-size: 14px;
+    color: var(--faint);
+    min-height: 20px;
+}
+.home-total b {
+    color: var(--text);
+}
+.home-sub {
+    margin: 26px 0 12px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* ---------- kafelki gier ---------- */
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 168px;
+    padding: 16px 14px 14px;
+    border-radius: 20px;
+    overflow: hidden;
+    isolation: isolate;
+    color: var(--text);
+    text-decoration: none;
+    background:
+        radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--c1) 34%, transparent), transparent 65%),
+        linear-gradient(160deg, color-mix(in srgb, var(--c2) 38%, #14141c), #14141c 70%);
+    border: 1px solid color-mix(in srgb, var(--c1) 35%, transparent);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.tile:active {
+    transform: scale(0.97);
+}
+@media (hover: hover) {
+    .tile:hover {
+        transform: translateY(-3px);
+        border-color: color-mix(in srgb, var(--c1) 70%, transparent);
+        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--c1) 30%, transparent);
+    }
+}
+.tile:focus-visible {
+    outline: 2px solid var(--c1);
+    outline-offset: 3px;
+}
+.tile-art {
+    position: absolute;
+    right: -14px;
+    bottom: -22px;
+    font-size: 96px;
+    line-height: 1;
+    opacity: 0.16;
+    transform: rotate(-12deg);
+    z-index: -1;
+    pointer-events: none;
+}
+.tile-ico {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: auto;
+    border-radius: 14px;
+    font-size: 26px;
+    background: color-mix(in srgb, var(--c1) 22%, rgba(0, 0, 0, 0.25));
+    border: 1px solid color-mix(in srgb, var(--c1) 40%, transparent);
+}
+.tile-name {
+    margin-top: 14px;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+.tile-desc {
+    font-size: 13px;
+    color: var(--muted);
+}
+.tile-stat {
+    margin-top: 8px;
+    min-height: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+}
+.tile-stat span {
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--text);
+    white-space: nowrap;
+}
+.tile-stat .live {
+    background: color-mix(in srgb, var(--c1) 30%, rgba(0, 0, 0, 0.3));
+}
+.tiles-small .tile-sm {
+    min-height: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    padding: 12px 14px;
+}
+.tile-sm .tile-ico {
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    font-size: 22px;
+    flex-shrink: 0;
+}
+.tile-sm .tile-name {
+    margin: 0;
+    font-size: 16px;
+    flex: 1;
+    min-width: 0;
+}
+.tile-sm .tile-desc {
+    flex-basis: 100%;
+    padding-left: 52px;
+    margin-top: -10px;
+}
+@media (max-width: 359px) {
+    .tiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (min-width: 720px) {
+    .tiles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+    .tile {
+        min-height: 200px;
+        padding: 20px;
+    }
+    .tile-name {
+        font-size: 21px;
+    }
+    .tiles-small {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
