@@ -2,96 +2,138 @@
 <html lang="pl">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content="Mars Stats" />
-        <title>Mars Stats</title>
-        <link rel="stylesheet" href="css/style.css" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="description" content="Terraformacja Marsa – wyniki i statystyki" />
+        <meta name="theme-color" content="#110c0a" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Mars Stats" />
+        <meta name="format-detection" content="telephone=no" />
+        <link
+            rel="icon"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23e8552a'/%3E%3Ccircle cx='22' cy='24' r='5' fill='%23b93d17'/%3E%3Ccircle cx='40' cy='40' r='7' fill='%23b93d17'/%3E%3C/svg%3E"
+        />
+        <title>Terraformacja Marsa · Mars Stats</title>
+        <link rel="stylesheet" href="css/mars.css" />
     </head>
     <body>
-        <div class="container">
-            <header class="main-header">
-                <!-- Podsumowanie wyników (lewa strona) -->
-                <div class="stats-summary">
-                    <div class="score-card kasia-card">
-                        <span class="label">Kasia</span>
-                        <span class="value" id="kasia-wins">0</span>
-                    </div>
-                    <div class="vs-divider">VS</div>
-                    <div class="score-card dawid-card">
-                        <span class="value" id="dawid-wins">0</span>
-                        <span class="label">Dawid</span>
-                    </div>
-                </div>
+        <header class="topbar">
+            <div class="topbar-inner">
+                <a class="brand" href="index.html" aria-label="Mars Stats – strona główna">
+                    <span class="brand-planet" aria-hidden="true"></span>
+                    <span>Mars<b>Stats</b></span>
+                </a>
+                <nav class="games-nav" aria-label="Inne gry">
+                    <a href="remik_stats.html">🎴 Remik</a>
+                    <a href="tysiac.html">🃏 Tysiąc</a>
+                    <a href="gra_o_tron.html">👑 Gra o tron</a>
+                    <a href="rumikub.html">🀄 Rumikub</a>
+                    <a href="seti.html">🛸 SETI</a>
+                    <a href="world-cup-login.html">⚽ Mundial</a>
+                    <a href="https://pucha10.github.io/WeseleBartkaOli/index.html">💒 Ślub</a>
+                </nav>
+            </div>
+        </header>
 
-                <div class="header-actions">
-                    <div class="action-column">
-                        <button id="add-game-btn" class="btn-primary">
-                            <span class="icon">+</span> Nowa Gra
-                        </button>
-                        <a
-                            href="statystyki.html"
-                            id="view-stats-btn"
-                            class="btn-secondary"
-                        >
-                            <span class="icon">📊</span> Statystyki
-                        </a>
+        <main class="page">
+            <section class="hero">
+                <p class="eyebrow">Gra planszowa</p>
+                <h1>Terraformacja Marsa</h1>
+                <div id="hero-summary" class="hero-summary" aria-live="polite"></div>
+            </section>
+
+            <div class="tabs-bar">
+                <div class="tabs" role="tablist" aria-label="Widok">
+                    <button class="tab is-active" role="tab" aria-selected="true" data-tab="games">Rozgrywki</button>
+                    <button class="tab" role="tab" aria-selected="false" data-tab="stats">Statystyki</button>
+                </div>
+            </div>
+
+            <section id="view-games" class="view">
+                <div id="player-filter" class="chips" role="group" aria-label="Filtruj po graczu"></div>
+                <div id="games-list" class="games-list">
+                    <div class="empty">Wczytywanie gier…</div>
+                </div>
+            </section>
+
+            <section id="view-stats" class="view" hidden></section>
+        </main>
+
+        <button id="fab" class="fab" type="button">
+            <span aria-hidden="true">＋</span> Nowa gra
+        </button>
+
+        <!-- FORMULARZ GRY (arkusz od dołu na telefonie) -->
+        <div id="game-sheet" class="sheet" hidden>
+            <div class="sheet-backdrop" data-close></div>
+            <form id="game-form" class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="form-title" novalidate>
+                <div class="sheet-head">
+                    <span class="sheet-grabber" aria-hidden="true"></span>
+                    <h2 id="form-title">Nowa gra</h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Zamknij">✕</button>
+                </div>
+                <div class="sheet-body">
+                    <div id="form-players" class="form-players"></div>
+                    <button type="button" id="add-player-row" class="btn btn-ghost btn-block">＋ Dodaj gracza</button>
+
+                    <div id="tie-box" class="tie-box" hidden>
+                        <p><b>Remis punktowy!</b> Kto wygrał (więcej M€)?</p>
+                        <div id="tie-options" class="chips"></div>
                     </div>
 
-                    <div class="action-column">
-                        <a href="remik_stats.html" class="btn-secondary">
-                            <span class="icon">🎴</span> Remik
-                        </a>
-                        <a href="tysiac.html" class="btn-secondary">
-                            <span class="icon">🃏</span> Tysiąc
-                        </a>
-                        <a href="gra_o_tron.html" class="btn-secondary">
-                            <span class="icon">👑</span> Gra o tron
-                        </a>
-                        <a href="rumikub.html" class="btn-secondary">
-                            <span class="icon">🀄</span> Rumikub
-                        </a>
-                        <a href="seti.html" class="btn-secondary">
-                            <span class="icon">🛸</span> SETI
-                        </a>
-                        <a href="world-cup-login.html" class="btn-secondary">
-                            <span class="icon">⚽</span> Mundial
-                        </a>
-                        <a
-                            href="https://pucha10.github.io/WeseleBartkaOli/index.html"
-                            class="btn-secondary"
-                        >
-                            <span class="icon">💒</span> Ślub
-                        </a>
+                    <h3 class="form-section">Rozgrywka</h3>
+                    <div class="form-grid">
+                        <label class="field">
+                            <span>Mapa</span>
+                            <select id="f-map" class="input"></select>
+                        </label>
+                        <label class="field">
+                            <span>Pokolenia</span>
+                            <input id="f-generations" class="input" type="number" inputmode="numeric" min="0" placeholder="np. 12" />
+                        </label>
                     </div>
+                    <label class="switch">
+                        <input id="f-score-only" type="checkbox" />
+                        <span class="switch-ui" aria-hidden="true"></span>
+                        <span>Tylko sumy punktów <small>(bez rozbicia na WT, nagrody…)</small></span>
+                    </label>
+                    <label class="field">
+                        <span>Zdjęcie planszy <small id="f-img-current"></small></span>
+                        <input id="f-img" class="input input-file" type="file" accept="image/*" />
+                    </label>
+                    <label class="field">
+                        <span>Komentarz</span>
+                        <textarea id="f-comment" class="input" rows="2" placeholder="Opcjonalnie"></textarea>
+                    </label>
+                    <p id="form-error" class="form-error" role="alert" hidden></p>
                 </div>
-            </header>
+                <div class="sheet-foot">
+                    <button type="button" class="btn btn-ghost" data-close>Anuluj</button>
+                    <button type="submit" id="form-save" class="btn btn-primary">Zapisz grę</button>
+                </div>
+            </form>
         </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th class="col-lp">LP</th>
-                    <th>Korporacja</th>
-                    <th style="width: 50px">WT</th>
-                    <th>Nagrody</th>
-                    <th>Tytuły</th>
-                    <th>Plansza</th>
-                    <th>Karty</th>
-                    <th>Suma</th>
-                    <th>Wygrana?</th>
-                    <th>L.Pokoleń</th>
-                    <th>Mapa</th>
-                    <th>Zdj</th>
-                    <th>Komentarz</th>
-                    <th>Akcje</th>
-                </tr>
-            </thead>
-            <tbody id="results_table_body"></tbody>
-        </table>
+        <!-- KARTA GRACZA -->
+        <div id="player-sheet" class="sheet" hidden>
+            <div class="sheet-backdrop" data-close></div>
+            <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="player-title">
+                <div class="sheet-head">
+                    <span class="sheet-grabber" aria-hidden="true"></span>
+                    <h2 id="player-title"></h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Zamknij">✕</button>
+                </div>
+                <div id="player-body" class="sheet-body"></div>
+            </div>
+        </div>
 
         <script src="js/supaBaseScript.js"></script>
         <script src="js/maps.js"></script>
         <script src="js/corporations.js"></script>
-        <script src="js/start.js"></script>
+        <script src="js/mars.js"></script>
     </body>
 </html>
