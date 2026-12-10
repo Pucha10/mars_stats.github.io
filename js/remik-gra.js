@@ -7,12 +7,12 @@ let chart = null;
 let chartMode = "points";
 let outPlayer = "";
 
-if (!gameId) location.replace("remik_stats.html");
+if (!gameId) location.replace(GAME.listPage);
 
 async function load() {
     const [g, r] = await Promise.all([
-        sbFetchAll(`remik_games?id=eq.${gameId}&select=id,game_number,players,status,winner,created_at`),
-        sbFetchAll(`remik_rounds?game_id=eq.${gameId}&select=id,game_id,round_number,shuffler,cards&order=round_number.asc`),
+        sbFetchAll(`${GAME.gamesTable}?id=eq.${gameId}&select=id,game_number,players,status,winner,created_at`),
+        sbFetchAll(`${GAME.roundsTable}?game_id=eq.${gameId}&select=id,game_id,round_number,shuffler,cards&order=round_number.asc`),
     ]);
     game = g[0] || null;
     rounds = r;
@@ -33,24 +33,24 @@ const live = () => game && game.status !== "finished";
 // ---------- render ----------
 function render() {
     if (!game) {
-        $("#game-root").innerHTML = '<div class="empty">Nie ma takiej gry. <a href="remik_stats.html">Wróć do listy</a>.</div>';
+        $("#game-root").innerHTML = `<div class="empty">Nie ma takiej gry. <a href="${GAME.listPage}">Wróć do listy</a>.</div>`;
         $("#fab").hidden = true;
         return;
     }
     A = analyzeGame(game, rounds);
-    document.title = `Gra #${game.game_number} – Remik · Mars Stats`;
+    document.title = `Gra #${game.game_number} – ${GAME.name} · Mars Stats`;
     $("#game-title").textContent = `Gra #${game.game_number}`;
     $("#game-sub").innerHTML = [
         live() ? '<span class="pill live">W toku</span>' : '<span class="pill">Zakończona</span>',
         `<span>${game.players.length} ${plural(game.players.length, "gracz", "graczy", "graczy")}</span>`,
-        `<span>${rounds.length} ${plural(rounds.length, "rozdanie", "rozdania", "rozdań")}</span>`,
+        `<span>${rounds.length} ${roundsWord(rounds.length)}</span>`,
         game.created_at ? `<span>${esc(dateLabel(game.created_at, true))}</span>` : "",
     ].join("");
     $("#fab").hidden = !live();
 
     const dealer = nextShuffler(game.players, rounds);
     const banner = live()
-        ? `<div class="banner"><span class="banner-ico" aria-hidden="true">🃏</span><div><small>Teraz rozdaje</small><b>${esc(dealer)}</b></div></div>`
+        ? `<div class="banner"><span class="banner-ico" aria-hidden="true">${GAME.icon}</span><div><small>${GAME.dealerNow}</small><b>${esc(dealer)}</b></div></div>`
         : `<div class="banner is-final"><span class="banner-ico" aria-hidden="true">🏆</span><div><small>${game.winner && game.winner !== "Remis" ? "Zwycięzca" : "Wynik"}</small><b>${esc(game.winner && game.winner !== "Remis" ? game.winner : "Remis")}</b></div></div>`;
 
     const maxAbs = Math.max(1, ...A.standings.map((s) => Math.abs(s.pts)));
@@ -63,7 +63,7 @@ function render() {
                   (st) => `
             <div class="stand ${st.rank === 1 && rounds.length ? "first" : ""}">
               <span class="stand-rank">${rounds.length ? medal(st.rank) : "–"}</span>
-              <span class="stand-name"><b>${esc(st.name)}</b><small>${st.wins} ${plural(st.wins, "wygrane rozdanie", "wygrane rozdania", "wygranych rozdań")}${rounds.length ? ` · ${pct((st.wins / rounds.length) * 100)}` : ""}</small></span>
+              <span class="stand-name"><b>${esc(st.name)}</b><small>${st.wins} ${plural(st.wins, ...GAME.roundWon)}${rounds.length ? ` · ${pct((st.wins / rounds.length) * 100)}` : ""}</small></span>
               <span class="stand-pts ${st.pts > 0 ? "pos" : st.pts < 0 ? "neg" : ""}">${signed(st.pts)}</span>
               <span class="stand-bar"><span style="width:${(Math.abs(st.pts) / maxAbs) * 100}%;${st.pts < 0 ? "background:var(--bad)" : ""}"></span></span>
             </div>`,
@@ -75,10 +75,10 @@ function render() {
     const table = rounds.length
         ? `
       <section class="card o-2">
-        <h3>🧾 Rozdania</h3>
+        <h3>🧾 ${GAME.roundsCap}</h3>
         <div class="rt-wrap">
           <table class="rtable">
-            <thead><tr><th>#</th><th>Rozd.</th>${game.players.map((p) => `<th class="pl" title="${esc(p)}">${esc(p)}</th>`).join("")}${live() ? "<th></th>" : ""}</tr></thead>
+            <thead><tr><th>#</th><th>${GAME.dealerShort}</th>${game.players.map((p) => `<th class="pl" title="${esc(p)}">${esc(p)}</th>`).join("")}${live() ? "<th></th>" : ""}</tr></thead>
             <tbody>
               ${A.results
                   .map(
@@ -87,7 +87,7 @@ function render() {
                   <td class="n">${r.round.round_number}</td>
                   <td class="dl">${esc(r.shuffler || "")}</td>
                   ${game.players.map((p) => `<td class="${p === r.winner ? "win" : "lose"}">${p === r.winner ? `+${r.points[p]}` : signed(r.points[p])}</td>`).join("")}
-                  ${live() ? `<td><button type="button" class="del" data-del-round="${r.round.id}" aria-label="Usuń rozdanie ${r.round.round_number}">✕</button></td>` : ""}
+                  ${live() ? `<td><button type="button" class="del" data-del-round="${r.round.id}" aria-label="Usuń: ${GAME.round[0]} ${r.round.round_number}">✕</button></td>` : ""}
                 </tr>`,
                   )
                   .reverse()
@@ -98,9 +98,9 @@ function render() {
                 .join("")}${live() ? "<td></td>" : ""}</tr></tfoot>
           </table>
         </div>
-        <p class="note">Najnowsze rozdanie na górze.</p>
+        <p class="note">Najnowsze na górze.</p>
       </section>`
-        : `<section class="card o-2"><h3>🧾 Rozdania</h3><p class="muted">Jeszcze żadnego rozdania. ${live() ? "Dodaj pierwsze przyciskiem „＋ Rozdanie”." : ""}</p></section>`;
+        : `<section class="card o-2"><h3>🧾 ${GAME.roundsCap}</h3><p class="muted">Jeszcze nic nie zapisano. ${live() ? `Dodaj pierwsze przyciskiem „＋ ${GAME.roundCap}”.` : ""}</p></section>`;
 
     const charts = rounds.length
         ? `
@@ -128,7 +128,7 @@ function render() {
           }
           <button type="button" class="btn btn-danger" id="delete-game-btn">Usuń grę</button>
         </div>
-        <p class="note">${live() ? "Zakończenie gry wyłoni zwycięzcę (punkty, potem wygrane rozdania)." : "Wznowienie usuwa zwycięzcę i pozwala dodawać rozdania."} Usunięcie gry lub rozdania wymaga hasła gry.</p>
+        <p class="note">${live() ? `Zakończenie gry wyłoni zwycięzcę (punkty, potem ${GAME.roundWon[1]}).` : `Wznowienie usuwa zwycięzcę i pozwala grać dalej.`} Usuwanie wymaga hasła gry.</p>
       </section>`;
 
     $("#game-root").innerHTML = `
@@ -166,11 +166,11 @@ function funFacts() {
         }
     }
     const rows = [
-        ["💰", "Największa pula", `${biggest.winner} · rozd. ${biggest.round.round_number}`, `+${biggest.pot}`],
-        ["🎲", "Średnia pula", "na rozdanie", fmt(avgPot)],
-        ["🔥", "Seria wygranych rozdań", best.who || "–", `${best.n}×`],
+        ["💰", "Największa pula", `${biggest.winner} · ${GAME.round[0]} ${biggest.round.round_number}`, `+${biggest.pot}`],
+        ["🎲", "Średnia pula", `${GAME.round[0]}`, fmt(avgPot)],
+        ["🔥", `Seria: ${GAME.roundWon[2]} z rzędu`, best.who || "–", `${best.n}×`],
         ["🔀", "Zmiany lidera", "w trakcie gry", `${changes}`],
-        ["🃏", "Rozdający wygrał", `${dealerWins} z ${res.length} rozdań`, pct((dealerWins / res.length) * 100)],
+        [GAME.icon, `${GAME.dealerNoun} wygrał`, `${dealerWins} z ${res.length} ${GAME.round[2]}`, pct((dealerWins / res.length) * 100)],
     ];
     return `
       <section class="card o-4">
@@ -225,7 +225,7 @@ function drawChart() {
                     bodyColor: "#eef6f1",
                     padding: 10,
                     callbacks: {
-                        title: (items) => (items[0].label === "start" ? "Start" : `Rozdanie ${items[0].label}`),
+                        title: (items) => (items[0].label === "start" ? "Start" : `${GAME.roundCap} ${items[0].label}`),
                         label: (ctx) => ` ${ctx.dataset.label}: ${chartMode === "rank" ? `${ctx.parsed.y}. miejsce` : signed(ctx.parsed.y)}`,
                     },
                     itemSort: (a, b) => (chartMode === "rank" ? a.parsed.y - b.parsed.y : b.parsed.y - a.parsed.y),
@@ -252,16 +252,16 @@ function openRound() {
     if (!live()) return;
     outPlayer = "";
     const dealer = nextShuffler(game.players, rounds);
-    $("#round-title").textContent = `Rozdanie ${rounds.length + 1}`;
-    $("#round-dealer").innerHTML = `Rozdaje: <b>${esc(dealer)}</b>`;
+    $("#round-title").textContent = `${GAME.roundCap} ${rounds.length + 1}`;
+    $("#round-dealer").innerHTML = `${GAME.dealer}: <b>${esc(dealer)}</b>`;
     $("#round-error").hidden = true;
     $("#round-rows").innerHTML = game.players
         .map(
             (p) => `
       <div class="rrow" data-row="${esc(p)}">
         <span class="rrow-name"><b>${esc(p)}</b><small>${signed(A.totals[p])} pkt</small></span>
-        <button type="button" class="out-btn" data-out="${esc(p)}" aria-pressed="false">Zszedł</button>
-        <input class="input" type="number" inputmode="numeric" min="1" placeholder="karty" aria-label="Karty – ${esc(p)}" />
+        <button type="button" class="out-btn" data-out="${esc(p)}" aria-pressed="false">${GAME.out}</button>
+        <input class="input" type="number" inputmode="numeric" min="1" placeholder="${GAME.unit}" aria-label="${GAME.unit} – ${esc(p)}" />
       </div>`,
         )
         .join("");
@@ -284,7 +284,7 @@ function updatePreview() {
         const on = row.dataset.row === outPlayer;
         row.classList.toggle("is-out", on);
         $(".out-btn", row).setAttribute("aria-pressed", on);
-        $(".out-btn", row).textContent = on ? "✓ Zszedł" : "Zszedł";
+        $(".out-btn", row).textContent = on ? `✓ ${GAME.out}` : GAME.out;
         const input = $(".input", row);
         input.disabled = on;
         if (on) input.value = "";
@@ -293,7 +293,7 @@ function updatePreview() {
     const pot = Object.entries(cards).reduce((a, [p, c]) => a + (p === outPlayer ? 0 : c), 0);
     $("#round-preview").innerHTML = outPlayer
         ? `<b>${esc(outPlayer)}</b> zgarnia <b>+${pot}</b> pkt`
-        : "Kto zszedł z ręki?";
+        : GAME.outQ;
 }
 
 async function saveRound(ev) {
@@ -304,18 +304,19 @@ async function saveRound(ev) {
         err.hidden = false;
         err.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
-    if (!outPlayer) return show("Zaznacz, kto zszedł z ręki (wygrał rozdanie).");
+    if (!outPlayer) return show(`${GAME.outQ} Zaznacz zwycięzcę.`);
     const cards = readRound();
     const missing = game.players.filter((p) => p !== outPlayer && !(cards[p] > 0));
-    if (missing.length) return show(`Wpisz liczbę kart: ${missing.join(", ")} (więcej niż 0).`);
+    if (missing.length) return show(`Wpisz liczbę ${GAME.unitGen}: ${missing.join(", ")} (więcej niż 0).`);
 
     const btn = $("#round-save");
+    const label = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Zapisywanie…";
     try {
         await load(); // świeże dane – ktoś mógł dodać rozdanie na innym telefonie
         if (!live()) throw new Error("Gra została zakończona.");
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/remik_rounds`, {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${GAME.roundsTable}`, {
             method: "POST",
             headers: sbHeaders({ Prefer: "return=minimal" }),
             body: JSON.stringify({
@@ -330,38 +331,46 @@ async function saveRound(ev) {
         await refresh();
     } catch (e) {
         console.error(e);
-        show(e.message || "Nie udało się zapisać rozdania.");
+        show(e.message || "Nie udało się zapisać.");
     } finally {
         btn.disabled = false;
-        btn.textContent = "Zapisz rozdanie";
+        btn.textContent = label;
     }
 }
 
 // ---------- akcje gry ----------
+async function setStatus(status, winner) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${GAME.gamesTable}?id=eq.${gameId}`, {
+        method: "PATCH",
+        headers: sbHeaders({ Prefer: "return=minimal" }),
+        body: JSON.stringify({ status, winner }),
+    });
+    if (!res.ok) alert("Nie udało się zmienić statusu gry.");
+}
 async function finishGame() {
     if (!rounds.length || !confirm("Zakończyć grę i wyłonić zwycięzcę?")) return;
     const st = A.standings;
     const winner = st.length > 1 && st[0].pts === st[1].pts && st[0].wins === st[1].wins ? "Remis" : st[0].name;
-    await winnerChange(winner, "finished", gameId);
+    await setStatus("finished", winner);
     await refresh();
 }
 async function resumeGame() {
     if (!confirm("Wznowić grę? Zwycięzca zostanie usunięty.")) return;
-    await winnerChange(null, "ongoing", gameId);
+    await setStatus("ongoing", null);
     await refresh();
 }
 async function deleteRound(id) {
     if (!(await checkGamePassword(gameId))) return;
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/remik_rounds?id=eq.${id}`, { method: "DELETE", headers: sbHeaders() });
-    if (!res.ok) alert("Nie udało się usunąć rozdania.");
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${GAME.roundsTable}?id=eq.${id}`, { method: "DELETE", headers: sbHeaders() });
+    if (!res.ok) alert("Nie udało się usunąć.");
     await refresh();
 }
 async function deleteGame() {
     if (!confirm(`Usunąć całą grę #${game.game_number}? Tego nie da się cofnąć.`)) return;
     if (!(await checkGamePassword(gameId))) return;
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/remik_games?id=eq.${gameId}`, { method: "DELETE", headers: sbHeaders() });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${GAME.gamesTable}?id=eq.${gameId}`, { method: "DELETE", headers: sbHeaders() });
     if (!res.ok) return alert("Nie udało się usunąć gry.");
-    location.href = "remik_stats.html";
+    location.href = GAME.listPage;
 }
 
 // ---------- zdarzenia ----------
@@ -409,9 +418,9 @@ function setupRealtime() {
         timer = setTimeout(refresh, 250);
     };
     client
-        .channel(`remik-game-${gameId}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: "remik_rounds", filter: `game_id=eq.${gameId}` }, soon)
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "remik_games", filter: `id=eq.${gameId}` }, soon)
+        .channel(`${GAME.gamesTable}-${gameId}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: GAME.roundsTable, filter: `game_id=eq.${gameId}` }, soon)
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: GAME.gamesTable, filter: `id=eq.${gameId}` }, soon)
         .subscribe();
 }
 

@@ -10,8 +10,8 @@ let picked = []; // gracze wybrani do nowej gry (w kolejności rozdawania)
 // ---------- dane ----------
 async function loadData() {
     const [gameRows, roundRows] = await Promise.all([
-        sbFetchAll("remik_games?select=id,game_number,players,status,winner,created_at&order=game_number.desc"),
-        sbFetchAll("remik_rounds?select=id,game_id,round_number,shuffler,cards&order=game_id.asc,round_number.asc"),
+        sbFetchAll(`${GAME.gamesTable}?select=id,game_number,players,status,winner,created_at&order=game_number.desc`),
+        sbFetchAll(`${GAME.roundsTable}?select=id,game_id,round_number,shuffler,cards&order=game_id.asc,round_number.asc`),
     ]);
     const byGame = new Map();
     roundRows.forEach((r) => {
@@ -150,18 +150,18 @@ function records() {
     const rounds = games.flatMap((g) => g.a.results.map((r) => ({ g, ...r }))).filter((r) => r.winner);
     if (rounds.length) {
         const pot = rounds.reduce((a, x) => (x.pot > a.pot ? x : a));
-        out.push({ ico: "💰", label: "Największa pula w rozdaniu", who: pot.winner, where: `gra #${pot.g.game_number}, rozdanie ${pot.round.round_number}`, val: `+${pot.pot}` });
+        out.push({ ico: "💰", label: `Największa pula ${GAME.inRound}`, who: pot.winner, where: `gra #${pot.g.game_number}, ${GAME.round[0]} ${pot.round.round_number}`, val: `+${pot.pot}` });
     }
     if (fin.length) {
         const longest = fin.reduce((a, g) => (g.rounds.length > a.rounds.length ? g : a));
-        out.push({ ico: "⏳", label: "Najdłuższa gra", who: `Gra #${longest.game_number}`, where: longest.players.join(", "), val: `${longest.rounds.length} rozd.` });
+        out.push({ ico: "⏳", label: "Najdłuższa gra", who: `Gra #${longest.game_number}`, where: longest.players.join(", "), val: `${longest.rounds.length} ${GAME.roundShort}` });
         let most = null;
         fin.forEach((g) =>
             g.a.standings.forEach((st) => {
                 if (!most || st.wins > most.wins) most = { g, ...st };
             }),
         );
-        if (most) out.push({ ico: "🎯", label: "Najwięcej wygranych rozdań w grze", who: most.name, where: `gra #${most.g.game_number}`, val: `${most.wins}×` });
+        if (most) out.push({ ico: "🎯", label: `Najwięcej ${GAME.roundWon[2]} w grze`, who: most.name, where: `gra #${most.g.game_number}`, val: `${most.wins}×` });
         // comeback: zwycięzca, który w trakcie gry był najgłębiej pod kreską
         let comeback = null;
         fin.forEach((g) => {
@@ -225,7 +225,7 @@ function gameCard(g) {
     const n = g.rounds.length;
     const meta = [
         `<span>${g.players.length} ${plural(g.players.length, "gracz", "graczy", "graczy")}</span>`,
-        `<span>${n} ${plural(n, "rozdanie", "rozdania", "rozdań")}</span>`,
+        `<span>${n} ${roundsWord(n)}</span>`,
         g.created_at ? `<span>${esc(dateLabel(g.created_at))}</span>` : "",
     ].join("");
     const pill = live
@@ -245,10 +245,10 @@ function gameCard(g) {
         )
         .join("");
     const foot = live
-        ? `<div class="gcard-foot"><span>Rozdaje: <b>${esc(nextShuffler(g.players, g.rounds))}</b></span><span class="gcard-go">Graj dalej ›</span></div>`
+        ? `<div class="gcard-foot"><span>${GAME.dealer}: <b>${esc(nextShuffler(g.players, g.rounds))}</b></span><span class="gcard-go">Graj dalej ›</span></div>`
         : "";
     return `
-      <a class="gcard ${live ? "is-live" : ""}" href="remik_detale.html?id=${g.id}">
+      <a class="gcard ${live ? "is-live" : ""}" href="${GAME.detailPage}?id=${g.id}">
         <div class="gcard-top"><span class="gcard-num">#${g.game_number}</span><span class="gcard-meta">${meta}</span>${pill}</div>
         <ol class="gcard-rows">${rows}</ol>
         ${foot}
@@ -287,7 +287,7 @@ function renderGames() {
 function rankTable(rows) {
     return `
     <div class="tbl tbl-rank" role="table">
-      <div class="tr th" role="row"><span>Gracz</span><span>Gry</span><span>Wygr.</span><span>Win %</span><span>Rozd. %</span><span class="hide-xs">Śr. pkt</span></div>
+      <div class="tr th" role="row"><span>Gracz</span><span>Gry</span><span>Wygr.</span><span>Win %</span><span>${GAME.roundPct}</span><span class="hide-xs">Śr. pkt</span></div>
       ${rows
           .map(
               (s) => `
@@ -351,8 +351,8 @@ function renderStats() {
         Math.abs(dealerRate - expected * 100) < 3
             ? "czyli mniej więcej tyle, ile wynika z losu"
             : dealerRate > expected * 100
-              ? "– rozdawanie pomaga!"
-              : "– rozdający ma pod górkę";
+              ? GAME.dealHelps
+              : GAME.dealHurts;
 
     // aktywność – ostatnie 12 miesięcy z grami
     const months = new Map();
@@ -373,22 +373,22 @@ function renderStats() {
     box.innerHTML = `
     <div class="kpi-row">
       <div class="kpi"><b>${fin.length}</b><span>zakończonych gier</span></div>
-      <div class="kpi"><b>${allRounds.length}</b><span>rozdań</span></div>
-      <div class="kpi"><b>${fmt(avgRounds)}</b><span>śr. rozdań na grę</span></div>
-      <div class="kpi"><b>${fmt(avgPot)}</b><span>śr. pula rozdania</span></div>
+      <div class="kpi"><b>${allRounds.length}</b><span>${GAME.round[2]}</span></div>
+      <div class="kpi"><b>${fmt(avgRounds)}</b><span>śr. ${GAME.round[2]} na grę</span></div>
+      <div class="kpi"><b>${fmt(avgPot)}</b><span>śr. pula (${GAME.round[0]})</span></div>
     </div>
 
     <section class="card">
       <h3>🏆 Ranking</h3>
       ${rankTable(players)}
-      <p class="note">Win % = wygrane gry / zakończone gry. Rozd. % = wygrane rozdania (zejście z ręki). Dotknij gracza, żeby zobaczyć szczegóły.</p>
+      <p class="note">Win % = wygrane gry / zakończone gry. ${GAME.roundPct} = ${GAME.roundWon[1]} (${GAME.outWhat}). Dotknij gracza, żeby zobaczyć szczegóły.</p>
     </section>
 
     ${
         allRounds.length
             ? `<section class="card">
-      <h3>🃏 Efekt rozdającego</h3>
-      <p class="insight">Rozdający wygrał <b>${pct(dealerRate)}</b> rozdań (${dealerWins} z ${allRounds.length}). Przy losowym podziale byłoby to ok. <b>${pct(expected * 100)}</b> ${dealerNote}</p>
+      <h3>${GAME.icon} ${GAME.dealerEffect}</h3>
+      <p class="insight">${GAME.dealerNoun} wygrał <b>${pct(dealerRate)}</b> ${GAME.round[2]} (${dealerWins} z ${allRounds.length}). Przy losowym podziale byłoby to ok. <b>${pct(expected * 100)}</b> ${dealerNote}</p>
     </section>`
             : ""
     }
@@ -430,7 +430,7 @@ function openPlayer(name) {
         <div class="kpi"><b>${s.games}</b><span>gry</span></div>
         <div class="kpi"><b>${s.wins}</b><span>wygrane</span></div>
         <div class="kpi"><b class="${wrClass(s.rate, 40)}">${pct(s.rate)}</b><span>winratio</span></div>
-        <div class="kpi"><b>${pct(s.roundRate)}</b><span>wygr. rozdań</span></div>
+        <div class="kpi"><b>${pct(s.roundRate)}</b><span>${GAME.roundRateLabel}</span></div>
         <div class="kpi"><b class="${s.avgPts > 0 ? "pos" : s.avgPts < 0 ? "neg" : ""}">${s.avgPts == null ? "–" : signed(Math.round(s.avgPts))}</b><span>śr. pkt / grę</span></div>
       </div>
 
@@ -457,12 +457,12 @@ function openPlayer(name) {
               : ""
       }
 
-      <h4 class="sub">W rozdaniach</h4>
+      <h4 class="sub">${GAME.inRounds}</h4>
       <div class="tbl">
         <div class="tr" style="grid-template-columns:1fr auto"><span class="name">Rozegrane / wygrane</span><span><b>${s.rounds}</b> / <b class="pos">${s.roundWins}</b></span></div>
-        <div class="tr" style="grid-template-columns:1fr auto"><span class="name">Śr. kart przy przegranym rozdaniu</span><span><b>${fmt(s.avgLost)}</b></span></div>
+        <div class="tr" style="grid-template-columns:1fr auto"><span class="name">Śr. ${GAME.unitGen} przy przegranej (${GAME.round[0]})</span><span><b>${fmt(s.avgLost)}</b></span></div>
         <div class="tr" style="grid-template-columns:1fr auto"><span class="name">Największa zgarnięta pula</span><span><b class="pos">${s.bestPot ? `+${s.bestPot}` : "–"}</b></span></div>
-        <div class="tr" style="grid-template-columns:1fr auto"><span class="name">Gdy rozdaje / gdy nie rozdaje</span><span><b>${dealRate == null ? "–" : pct(dealRate)}</b> / <b>${noDealRate == null ? "–" : pct(noDealRate)}</b></span></div>
+        <div class="tr" style="grid-template-columns:1fr auto"><span class="name">${GAME.dealing}</span><span><b>${dealRate == null ? "–" : pct(dealRate)}</b> / <b>${noDealRate == null ? "–" : pct(noDealRate)}</b></span></div>
         <div class="tr" style="grid-template-columns:1fr auto"><span class="name">Najdłuższa seria wygranych gier</span><span><b>${s.streak}</b></span></div>
         <div class="tr" style="grid-template-columns:1fr auto"><span class="name">Bilans wszystkich gier</span><span><b class="${s.balance > 0 ? "pos" : s.balance < 0 ? "neg" : ""}">${signed(s.balance)}</b></span></div>
       </div>
@@ -504,7 +504,7 @@ function openPlayer(name) {
           ${recent
               .map(
                   (x) => `
-            <a href="remik_detale.html?id=${x.g.id}" class="${isWinner(x.g, name) ? "is-win" : ""}" style="color:inherit;text-decoration:none;display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--surface);font-size:14px">
+            <a href="${GAME.detailPage}?id=${x.g.id}" class="${isWinner(x.g, name) ? "is-win" : ""}" style="color:inherit;text-decoration:none;display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--surface);font-size:14px">
               <span>#${x.g.game_number} · ${medal(x.rank)} z ${x.g.players.length}</span>
               <b class="${x.total > 0 ? "pos" : x.total < 0 ? "neg" : ""}">${signed(x.total)}</b>
             </a>`,
@@ -565,22 +565,27 @@ async function startGame(ev) {
         err.hidden = false;
     };
     if (picked.length < 2) return show("Wybierz przynajmniej 2 graczy.");
-    if (picked.length > 10) return show("Maksymalnie 10 graczy.");
+    if (picked.length > GAME.maxPlayers) return show(`Maksymalnie ${GAME.maxPlayers} graczy.`);
     const password = $("#new-password").value;
     if (!password) return show("Podaj hasło gry.");
     const btn = $("#new-save");
     btn.disabled = true;
     btn.textContent = "Tworzenie…";
     const next = Math.max(0, ...games.map((g) => g.game_number || 0)) + 1;
-    // addNewRemikGame (supaBaseScript.js) zapisuje grę i przechodzi do jej ekranu
-    await addNewRemikGame({
-        game_number: next,
-        players: picked,
-        status: "ongoing",
-        winner: null,
-        created_at: new Date().toISOString(),
-        passwordHash: password,
-    });
+    // zapisuje grę i przechodzi do jej ekranu
+    try {
+        await createRoundGame({
+            game_number: next,
+            players: picked,
+            status: "ongoing",
+            winner: null,
+            created_at: new Date().toISOString(),
+            passwordHash: password,
+        });
+    } catch (e) {
+        console.error(e);
+        show("Nie udało się utworzyć gry.");
+    }
     btn.disabled = false;
     btn.textContent = "Rozpocznij grę";
 }

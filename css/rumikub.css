@@ -1,0 +1,84 @@
+/* Rumikub – motyw "płytki" (ładować PO mars.css i remik.css) */
+:root {
+    --bg: #0f0c10;
+    --bg-2: #141016;
+    --surface: #1b1620;
+    --surface-2: #241e2a;
+    --line: #342b3a;
+    --line-2: #473b50;
+    --text: #fbf3f6;
+    --muted: #c3b2bd;
+    --faint: #8b7a86;
+    --accent: #ff8fa3;
+    --accent-2: #e8476a;
+    --accent-soft: rgba(255, 143, 163, 0.16);
+    --gold: #ffc861;
+    --good: #5ee08a;
+    --mid: #ffc861;
+    --bad: #ff7185;
+}
+body {
+    background:
+        radial-gradient(120% 60% at 100% -10%, rgba(232, 71, 106, 0.3), transparent 60%),
+        radial-gradient(80% 40% at -10% 0%, rgba(96, 165, 250, 0.1), transparent 60%),
+        var(--bg);
+    background-attachment: fixed;
+}
+.topbar {
+    background: rgba(15, 12, 16, 0.82);
+}
+.tabs {
+    background: rgba(27, 22, 32, 0.9);
+}
+.btn-primary,
+.fab {
+    background: linear-gradient(180deg, #ffb3c1, var(--accent-2));
+    color: #2a0610;
+    box-shadow: 0 10px 28px rgba(232, 71, 106, 0.35);
+}
+.fab {
+    box-shadow: 0 12px 30px rgba(232, 71, 106, 0.42), 0 2px 0 rgba(255, 255, 255, 0.3) inset;
+}
+.chip.is-on,
+.games-nav a.is-here,
+.rrow.is-out .out-btn {
+    color: #2a0610;
+}
+.leader.is-top,
+.gcard.is-live,
+.banner {
+    background: linear-gradient(145deg, rgba(255, 143, 163, 0.18), rgba(255, 143, 163, 0.03)), var(--surface);
+    border-color: rgba(255, 143, 163, 0.45);
+}
+.banner.is-final {
+    background: linear-gradient(140deg, rgba(255, 200, 97, 0.22), rgba(255, 200, 97, 0.04)), var(--surface);
+    border-color: rgba(255, 200, 97, 0.5);
+}
+.pill.live {
+    background: rgba(255, 143, 163, 0.16);
+    color: var(--accent);
+}
+.live-dot {
+    background: var(--accent);
+    animation-name: pulse-rose;
+}
+@keyframes pulse-rose {
+    0% { box-shadow: 0 0 0 0 rgba(255, 143, 163, 0.7); }
+    70% { box-shadow: 0 0 0 8px rgba(255, 143, 163, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 143, 163, 0); }
+}
+.rrow.is-out {
+    border-color: rgba(255, 143, 163, 0.55);
+    background: linear-gradient(140deg, rgba(255, 143, 163, 0.14), transparent), var(--surface);
+}
+.pcard:hover,
+.tbl .tr.is-link:hover {
+    border-color: rgba(255, 143, 163, 0.5);
+}
+.bar-track span {
+    background: linear-gradient(90deg, #60a5fa, var(--accent), var(--gold));
+}
+.insight {
+    background: rgba(96, 165, 250, 0.08);
+    border-color: rgba(96, 165, 250, 0.28);
+}
