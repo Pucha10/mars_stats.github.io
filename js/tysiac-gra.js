@@ -173,19 +173,26 @@ function askWhoIsPlaying() {
     const overlay = document.createElement("div");
     overlay.id = "profile-select-overlay";
     overlay.className = "modal";
-    let options = currentPlayers
-        .map((p) => `<option value="${p}">${p}</option>`)
+    // Każdy telefon wybiera, którym graczem jest (zapamiętane w tej przeglądarce dla tej gry)
+    const buttons = currentPlayers
+        .map((p) => `<button type="button" class="who-btn" data-who="${String(p).replace(/"/g, "&quot;")}">${String(p).replace(/</g, "&lt;")}</button>`)
         .join("");
     overlay.innerHTML = `
         <div class="modal-content" style="text-align: center;">
-            <h2 style="color: #1a472a; margin-top: 0;">Kim jesteś?</h2>
-            <p>Wybierz swój profil dla tej gry na tym telefonie:</p>
-            <select id="profile-select-dropdown" class="setup-input" style="width: 100%; margin-bottom: 15px;">
-                ${options}
+            <h2 style="margin-top: 0;">Kim jesteś?</h2>
+            <p style="margin: 0; color: #6b5961;">Wybierz swojego gracza w tej grze na tym telefonie:</p>
+            <div class="who-list">${buttons}</div>
+            <select id="profile-select-dropdown" hidden>
+                ${currentPlayers.map((p) => `<option value="${String(p).replace(/"/g, "&quot;")}"></option>`).join("")}
             </select>
-            <button onclick="saveViewerProfile()" class="btn-primary" style="width: 100%;">Dołącz do gry</button>
         </div>
     `;
+    overlay.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-who]");
+        if (!btn) return;
+        document.getElementById("profile-select-dropdown").value = btn.dataset.who;
+        saveViewerProfile();
+    });
     document.body.appendChild(overlay);
 }
 

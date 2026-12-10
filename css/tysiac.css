@@ -1,0 +1,235 @@
+/* Tysiąc – motyw "bordo i złoto" (ładować PO mars.css i remik.css) */
+:root {
+    --bg: #110b0e;
+    --bg-2: #170f13;
+    --surface: #1c1317;
+    --surface-2: #261a20;
+    --line: #36252d;
+    --line-2: #4b3440;
+    --text: #f8eff2;
+    --muted: #c0aab2;
+    --faint: #8a727c;
+    --accent: #f2b632;
+    --accent-2: #cf8a06;
+    --accent-soft: rgba(242, 182, 50, 0.16);
+    --gold: #f2b632;
+    --good: #5ee08a;
+    --mid: #f5c451;
+    --bad: #ff6b7d;
+    --crimson: #c8243f;
+}
+body {
+    background:
+        radial-gradient(120% 60% at 100% -10%, rgba(200, 36, 63, 0.32), transparent 60%),
+        radial-gradient(80% 40% at -10% 0%, rgba(242, 182, 50, 0.08), transparent 60%),
+        var(--bg);
+    background-attachment: fixed;
+}
+.topbar {
+    background: rgba(17, 11, 14, 0.82);
+}
+.tabs {
+    background: rgba(28, 19, 23, 0.9);
+}
+.btn-primary,
+.fab {
+    background: linear-gradient(180deg, #ffd166, var(--accent-2));
+    color: #1d1203;
+    box-shadow: 0 10px 28px rgba(207, 138, 6, 0.35);
+}
+.fab {
+    box-shadow: 0 12px 30px rgba(207, 138, 6, 0.42), 0 2px 0 rgba(255, 255, 255, 0.3) inset;
+}
+.chip.is-on,
+.games-nav a.is-here,
+.rrow.is-out .out-btn {
+    color: #1d1203;
+}
+.leader.is-top,
+.gcard.is-live {
+    background: linear-gradient(145deg, rgba(242, 182, 50, 0.18), rgba(242, 182, 50, 0.03)), var(--surface);
+    border-color: rgba(242, 182, 50, 0.45);
+}
+.pill.live {
+    background: rgba(242, 182, 50, 0.16);
+    color: var(--accent);
+}
+.live-dot {
+    background: var(--accent);
+    animation-name: pulse-gold;
+}
+@keyframes pulse-gold {
+    0% { box-shadow: 0 0 0 0 rgba(242, 182, 50, 0.7); }
+    70% { box-shadow: 0 0 0 8px rgba(242, 182, 50, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(242, 182, 50, 0); }
+}
+.banner {
+    background: linear-gradient(140deg, rgba(242, 182, 50, 0.16), rgba(242, 182, 50, 0.03)), var(--surface);
+    border-color: rgba(242, 182, 50, 0.4);
+}
+.banner.is-live-play {
+    background: linear-gradient(140deg, rgba(200, 36, 63, 0.3), rgba(200, 36, 63, 0.06)), var(--surface);
+    border-color: rgba(255, 107, 125, 0.5);
+}
+.pcard:hover,
+.tbl .tr.is-link:hover {
+    border-color: rgba(242, 182, 50, 0.5);
+}
+.bar-track span {
+    background: linear-gradient(90deg, var(--crimson), var(--gold));
+}
+.stand-bar span {
+    background: linear-gradient(90deg, var(--accent-2), var(--gold));
+}
+.insight {
+    background: rgba(200, 36, 63, 0.1);
+    border-color: rgba(255, 107, 125, 0.28);
+}
+
+/* ---------- Tysiąc: elementy własne ---------- */
+.pill.bomb {
+    background: rgba(255, 107, 125, 0.14);
+    color: var(--bad);
+}
+.duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.live-btn {
+    width: 100%;
+    min-height: 54px;
+    font-size: 17px;
+    margin-bottom: 14px;
+    background: linear-gradient(180deg, #e0425c, #a3162d);
+    color: #fff;
+    box-shadow: 0 10px 28px rgba(200, 36, 63, 0.4);
+}
+.goal {
+    font-size: 12px;
+    color: var(--faint);
+}
+.rtable td.bid {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+.rtable td.bid b {
+    color: var(--text);
+}
+.rtable td.bid .ok {
+    color: var(--good);
+}
+.rtable td.bid .ko {
+    color: var(--bad);
+}
+.rtable td.bomb {
+    color: var(--bad);
+    font-weight: 800;
+}
+.rtable td.zero {
+    color: var(--faint);
+}
+.rtable td.mine {
+    font-weight: 800;
+}
+
+/* formularz rozdania */
+.bid-box {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+.stepper {
+    display: grid;
+    grid-template-columns: 52px 1fr 52px;
+    gap: 8px;
+    align-items: center;
+}
+.stepper .icon-btn {
+    width: 52px;
+    height: 48px;
+    border-radius: 12px;
+    font-size: 22px;
+    color: var(--text);
+}
+.stepper .input {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 800;
+    min-height: 48px;
+}
+.quick-bids {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.quick-bids .chip {
+    min-height: 34px;
+    padding: 5px 12px;
+}
+.prow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+.prow.is-bidder {
+    border-color: rgba(242, 182, 50, 0.55);
+}
+.prow-name {
+    min-width: 0;
+    display: grid;
+}
+.prow-name b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.prow-name small {
+    font-size: 12px;
+    color: var(--faint);
+}
+.prow-name small .res {
+    font-weight: 800;
+}
+.prow .input {
+    text-align: center;
+}
+.bomb-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.bomb-row .chip.is-on {
+    background: var(--crimson);
+    border-color: var(--crimson);
+    color: #fff;
+}
+.chip:disabled {
+    opacity: 0.4;
+}
+.is-bomb .bid-box,
+.is-bomb .prow .input {
+    opacity: 0.4;
+    pointer-events: none;
+}
+.band-row {
+    display: grid;
+    grid-template-columns: 76px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    font-size: 14px;
+}
+.bands {
+    display: grid;
+    gap: 10px;
+}

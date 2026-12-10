@@ -923,6 +923,7 @@ button {
     -webkit-overflow-scrolling: touch;
     padding: 14px 16px calc(20px + var(--safe-b));
     display: grid;
+    grid-auto-rows: max-content;
     gap: 14px;
     align-content: start;
 }

@@ -1,0 +1,451 @@
+/* Tysiąc – gra na żywo (tysiac_gra.html). Ładować po mars.css i tysiac.css.
+   Treść planszy buduje js/tysiac-gra.js (z własnymi kolorami pod jasne panele),
+   dlatego panele na stole są kremowe, a stół – bordowe sukno. */
+body.live {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+}
+.live-bar {
+    gap: 10px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+.live-back {
+    flex-shrink: 0;
+    min-height: 40px;
+}
+.live-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 16px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.live-hist {
+    flex-shrink: 0;
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 14px;
+}
+
+/* ---------- stół ---------- */
+.game-board {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(100vh - 58px);
+    min-height: calc(100dvh - 58px - var(--safe-t));
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 10px calc(10px + var(--safe-r)) calc(10px + var(--safe-b)) calc(10px + var(--safe-l));
+    background:
+        radial-gradient(ellipse 90% 60% at 50% 45%, rgba(200, 36, 63, 0.28), transparent 70%),
+        radial-gradient(ellipse 120% 80% at 50% 50%, #2a1219 0%, #150a0e 75%);
+    border-left: 1px solid rgba(255, 255, 255, 0.04);
+    border-right: 1px solid rgba(255, 255, 255, 0.04);
+}
+.opponent-area {
+    text-align: center;
+    padding: 6px 0;
+}
+.card-back-count {
+    display: inline-block;
+    max-width: 100%;
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+.table-area {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+}
+.player-area {
+    width: 100%;
+}
+.my-label {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    line-height: 1.4;
+    padding: 0 8px;
+}
+.my-label strong {
+    color: var(--text);
+}
+.my-label a {
+    color: var(--accent) !important;
+}
+
+/* ---------- panele na stole (kremowe) ---------- */
+.board-status-message {
+    width: 100%;
+    max-width: 360px;
+    background: #fffaf2;
+    color: #2b1d22;
+    padding: 18px;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+}
+.board-status-message h3,
+.board-status-message h2 {
+    margin: 0 0 8px;
+    color: #2b1d22;
+    letter-spacing: -0.01em;
+}
+.board-status-message p {
+    margin: 6px 0;
+}
+.board-status-message .btn-primary,
+.modal .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 16px;
+    text-decoration: none;
+    cursor: pointer;
+    background: linear-gradient(180deg, #ffd166, var(--accent-2));
+    color: #1d1203;
+    box-shadow: 0 8px 20px rgba(207, 138, 6, 0.35);
+    transition: transform 0.1s;
+}
+.board-status-message .btn-primary:active,
+.modal .btn-primary:active {
+    transform: scale(0.97);
+}
+.board-status-message .btn-primary:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+/* licytacja */
+.bidding-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    width: 100%;
+    max-width: 330px;
+    margin: 12px auto 0;
+}
+.bidding-btn {
+    min-height: 42px;
+    padding: 6px 2px;
+    border-radius: 10px;
+    border: 1px solid #ead9c4;
+    background: #fff;
+    color: #2b1d22;
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+}
+.bidding-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+@media (hover: hover) {
+    .bidding-btn:hover:not(:disabled) {
+        background: #fff1d6;
+    }
+}
+.bidding-btn:disabled {
+    background: #f3ece4 !important;
+    color: #c9bbb0;
+    border-color: transparent;
+    font-weight: 600;
+    cursor: not-allowed;
+}
+.bidding-btn.btn-pas {
+    grid-column: span 2;
+    background: #2b1d22;
+    border-color: #2b1d22;
+    color: #fff;
+}
+.bidding-btn.btn-bomba {
+    grid-column: span 2;
+    color: #c8243f;
+    border-color: rgba(200, 36, 63, 0.35);
+}
+.bidding-btn.selected-final-bid {
+    background: linear-gradient(180deg, #ffd166, #e5a00d) !important;
+    color: #1d1203 !important;
+    border-color: #cf8a06 !important;
+}
+
+/* musiki */
+.table-musiks-container {
+    display: flex;
+    gap: 22px;
+    justify-content: center;
+    margin-top: 12px;
+}
+.card-back {
+    width: 70px;
+    height: 100px;
+    border-radius: 10px;
+    border: 3px solid #fff;
+    background-color: #8d1830;
+    background-image:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 4px, transparent 4px 10px),
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 4px, transparent 4px 10px);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+.card-back:active {
+    transform: scale(0.96);
+}
+@media (hover: hover) {
+    .card-back:hover {
+        transform: translateY(-5px) scale(1.04);
+    }
+}
+
+/* ---------- karty ---------- */
+.player-hand {
+    display: flex;
+    justify-content: center;
+    padding: 12px 6px 6px;
+    width: 100%;
+}
+.playing-card {
+    width: 66px;
+    height: 96px;
+    flex-shrink: 0;
+    margin-right: -18px;
+    padding: 6px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #fff, #f7f1e8);
+    border: 1px solid #d8cbbd;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.18s ease;
+    font-family: Georgia, "Times New Roman", serif;
+}
+.playing-card:last-child {
+    margin-right: 0;
+}
+@media (hover: hover) {
+    .playing-card:hover {
+        transform: translateY(-14px);
+        z-index: 100 !important;
+    }
+}
+.card-red {
+    color: #c8243f;
+}
+.card-black {
+    color: #1d1b22;
+}
+.card-corner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    font-weight: 700;
+    font-size: 15px;
+}
+.card-corner.top-left {
+    align-self: flex-start;
+}
+.card-corner.bottom-right {
+    align-self: flex-end;
+    transform: rotate(180deg);
+}
+.card-center {
+    font-size: 28px;
+    align-self: center;
+}
+.playing-card.selected-for-discard {
+    transform: translateY(-22px) !important;
+    border: 2px solid #c8243f !important;
+    box-shadow: 0 10px 20px rgba(200, 36, 63, 0.45);
+    z-index: 100 !important;
+}
+.played-cards-table {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    align-items: center;
+    min-height: 118px;
+    margin: 14px 0;
+}
+.played-cards-table .playing-card {
+    margin-right: 0;
+    cursor: default;
+}
+.played-card-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+.player-tag-micro {
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    padding: 3px 8px;
+    border-radius: 99px;
+}
+
+/* telefon: karty zawijają się w rzędy, bez nakładania */
+@media (max-width: 600px) {
+    .player-hand {
+        flex-wrap: wrap;
+        gap: 12px 6px;
+        padding: 8px 2px 4px;
+    }
+    .playing-card {
+        width: 58px !important;
+        height: 82px !important;
+        margin-right: 0 !important;
+        padding: 4px 5px !important;
+    }
+    .card-center {
+        font-size: 22px !important;
+    }
+    .card-corner {
+        font-size: 13px !important;
+    }
+    .card-back-count {
+        font-size: 12px;
+    }
+}
+@media (max-width: 360px) {
+    .playing-card {
+        width: 52px !important;
+        height: 76px !important;
+    }
+}
+
+/* ---------- okna (historia, wybór gracza) ---------- */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));
+    background: rgba(5, 2, 3, 0.7);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+.modal-content {
+    width: 100%;
+    max-width: 420px;
+    max-height: 100%;
+    overflow-y: auto;
+    background: #fffaf2;
+    color: #2b1d22;
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.modal-header h2 {
+    margin: 0;
+    font-size: 19px;
+    color: #2b1d22;
+}
+.btn-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 0;
+    background: #f0e6da;
+    color: #5b4650;
+    font-size: 22px;
+    line-height: 1;
+}
+.trick-log {
+    max-height: 60vh;
+    overflow-y: auto;
+    font-size: 14px;
+    color: #2b1d22;
+    text-align: left;
+}
+.setup-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    font-size: 16px;
+    border-radius: 12px;
+    border: 1px solid #e0d2c2;
+    background: #fff;
+    color: #2b1d22;
+}
+
+/* "Kim jesteś?" – duże przyciski z imionami */
+.who-list {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 4px;
+}
+.who-btn {
+    min-height: 56px;
+    border-radius: 14px;
+    border: 2px solid #ead9c4;
+    background: #fff;
+    color: #2b1d22;
+    font-size: 19px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+}
+.who-btn:active {
+    transform: scale(0.97);
+    border-color: #cf8a06;
+}
+@media (hover: hover) {
+    .who-btn:hover {
+        border-color: #cf8a06;
+    }
+}
+.live-back {
+    display: inline-flex;
+    align-items: center;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 15px;
+    text-decoration: none;
+}
