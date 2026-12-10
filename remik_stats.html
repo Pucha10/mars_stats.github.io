@@ -2,116 +2,110 @@
 <html lang="pl">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Remik - Historia Gier</title>
-        <link rel="stylesheet" href="css/remik-style.css" />
-        <link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/css/tom-select.css" rel="stylesheet">
-        <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/js/tom-select.complete.min.js"></script>
-        <link rel="stylesheet" href="css/remik-style.css">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="description" content="Remik – gry, ranking i statystyki" />
+        <meta name="theme-color" content="#08100d" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Remik" />
+        <meta name="format-detection" content="telephone=no" />
+        <link
+            rel="icon"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='6' width='36' height='52' rx='6' fill='%2310a86b'/%3E%3Ctext x='32' y='42' font-size='26' text-anchor='middle' fill='%23fff'%3E%E2%99%A0%3C/text%3E%3C/svg%3E"
+        />
+        <title>Remik · Mars Stats</title>
+        <link rel="stylesheet" href="css/mars.css" />
+        <link rel="stylesheet" href="css/remik.css" />
     </head>
     <body>
-        <div class="container">
-            <header class="main-header">
-                <div class="logo-area">
-                    <h1>🎴 REMIK</h1>
-                </div>
-                <div class="actions">
-                    <button
-                        id="view-players-btn"
-                        class="btn-players"
-                        onclick="openPlayersModal()"
-                    >
-                    <span class="icon"></span> Gracze
-                    </button>
-                    <button
-                        id="new-remik-game-btn"
-                        class="btn-primary"
-                        onclick="toggleNewGameForm(true)"
-                    >
-                        <span class="icon">+</span> Nowa Gra
-                    </button>
-                </div>
-            </header>
-            <div
-                id="new-game-setup"
-                class="setup-container"
-                style="display: none"
-            >
-                <div class="setup-content">
-                    <h3>Konfiguracja nowej gry</h3>
-                        <div style="margin-bottom: 20px;">
-                        <p style="margin: 0 0 5px 0; font-weight: bold; color: #1a472a;">Hasło gry:</p>
-                        <input type="text" id="new-game-password" class="setup-input" placeholder="Wpisz hasło (Hasło pozwala usuwać gry)" style="width: 100%; box-sizing: border-box;">
-                    </div>
-                    <p>Wpisz imiona graczy:</p>
-                    <div id="player-inputs-list"></div>
-                    <div class="setup-buttons">
-                        <button
-                            type="button"
-                            class="btn-action btn-edit"
-                            onclick="addPlayerInputField()"
-                        >
-                            + Dodaj gracza
-                        </button>
-                        <button
-                            type="button"
-                            class="btn-action btn-save"
-                            onclick="startNewGame()"
-                        >
-                            Rozpocznij grę
-                        </button>
-                        <button
-                            type="button"
-                            class="btn-action btn-cancel"
-                            onclick="toggleNewGameForm(false)"
-                        >
-                            Anuluj
-                        </button>
-                    </div>
-                </div>
+        <header class="topbar">
+            <div class="topbar-inner">
+                <a class="brand" href="index.html" aria-label="Mars Stats – strona główna">
+                    <span class="brand-planet" aria-hidden="true"></span>
+                    <span>Mars<b>Stats</b></span>
+                </a>
+                <nav class="games-nav" aria-label="Gry">
+                    <a href="index.html">🪐 Mars</a>
+                    <a href="remik_stats.html" class="is-here" aria-current="page">🎴 Remik</a>
+                    <a href="tysiac.html">🃏 Tysiąc</a>
+                    <a href="gra_o_tron.html">👑 Gra o tron</a>
+                    <a href="rumikub.html">🀄 Rumikub</a>
+                    <a href="seti.html">🛸 SETI</a>
+                    <a href="world-cup-login.html">⚽ Mundial</a>
+                </nav>
             </div>
-            <div class="table-container">
-                <table id="remik-main-table">
-                    <thead>
-                        <tr>
-                            <th>LP</th>
-                            <th>Gracze</th>
-                            <th>Zwycięzca</th>
-                            <th>Status</th>
-                            <th>Akcje</th>
-                        </tr>
-                    </thead>
-                    <tbody id="remik-tbody"></tbody>
-                </table>
-            </div>
-        </div>
-        <div id="players-modal" class="modal" style="display: none;">
-            <div class="modal-content">
-                <header class="modal-header">
-                    <h2>👤 Zarządzanie Graczami</h2>
-                    <button onclick="closePlayersModal()" class="btn-close">&times;</button>
-                </header>
+        </header>
 
-                <div class="modal-actions-top" style="margin-bottom: 15px;">
-                    <button onclick="addNewPlayerPrompt()" class="btn-primary">+ Dodaj gracza</button>
+        <main class="page">
+            <section class="hero">
+                <p class="eyebrow">Gra karciana</p>
+                <h1>Remik</h1>
+                <div id="hero-summary" class="hero-summary" aria-live="polite"></div>
+            </section>
+
+            <div class="tabs-bar">
+                <div class="tabs" role="tablist" aria-label="Widok">
+                    <button class="tab is-active" role="tab" aria-selected="true" data-tab="games">Gry</button>
+                    <button class="tab" role="tab" aria-selected="false" data-tab="stats">Statystyki</button>
                 </div>
-            
-                <div class="table-container" style="max-height: 300px; overflow-y: auto; box-shadow: none; border: 1px solid #eee;">
-                    <table id="modal-players-table">
-                        <thead>
-                            <tr>
-                                <th style="text-align: left; padding-left: 15px;">Imię</th>
-                                <th>Akcje</th>
-                            </tr>
-                        </thead>
-                        <tbody id="modal-players-tbody">
-                        </tbody>
-                    </table>
+            </div>
+
+            <section id="view-games">
+                <div id="player-filter" class="chips" role="group" aria-label="Filtruj po graczu"></div>
+                <div id="games-box"><div class="empty">Wczytywanie gier…</div></div>
+            </section>
+
+            <section id="view-stats" class="view" hidden></section>
+        </main>
+
+        <button id="fab" class="fab" type="button"><span aria-hidden="true">＋</span> Nowa gra</button>
+
+        <!-- NOWA GRA -->
+        <div id="new-sheet" class="sheet" hidden>
+            <div class="sheet-backdrop" data-close></div>
+            <form id="new-form" class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="new-title" novalidate>
+                <div class="sheet-head">
+                    <span class="sheet-grabber" aria-hidden="true"></span>
+                    <h2 id="new-title">Nowa gra</h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Zamknij">✕</button>
                 </div>
+                <div class="sheet-body">
+                    <h3 class="form-section">Kto gra?</h3>
+                    <div id="pick-list" class="pick-list" role="group" aria-label="Gracze"></div>
+                    <div id="order-box" hidden>
+                        <h3 class="form-section">Kolejność rozdawania</h3>
+                        <p class="muted small" style="margin: 10px 0 8px">Pierwszy na liście rozdaje jako pierwszy. Strzałką przesuwasz w górę.</p>
+                        <ol id="order-list" class="order-list" style="margin: 0; padding: 0"></ol>
+                    </div>
+                    <label class="field">
+                        <span>Hasło gry <small>(potrzebne do usuwania rozdań i gry)</small></span>
+                        <input id="new-password" class="input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Wpisz hasło" />
+                    </label>
+                    <p id="new-error" class="form-error" role="alert" hidden></p>
+                </div>
+                <div class="sheet-foot">
+                    <button type="button" class="btn btn-ghost" data-close>Anuluj</button>
+                    <button type="submit" id="new-save" class="btn btn-primary">Rozpocznij grę</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- KARTA GRACZA -->
+        <div id="player-sheet" class="sheet" hidden>
+            <div class="sheet-backdrop" data-close></div>
+            <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="player-title">
+                <div class="sheet-head">
+                    <span class="sheet-grabber" aria-hidden="true"></span>
+                    <h2 id="player-title"></h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Zamknij">✕</button>
+                </div>
+                <div id="player-body" class="sheet-body"></div>
             </div>
         </div>
 
         <script src="js/supaBaseScript.js"></script>
-        <script src="js/remik-main.js"></script>
+        <script src="js/remik-core.js"></script>
+        <script src="js/remik.js"></script>
     </body>
 </html>

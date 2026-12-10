@@ -333,6 +333,7 @@ button {
 /* ---------- lista gier ---------- */
 .games-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
 }
 .empty {
@@ -413,6 +414,7 @@ button {
     margin: 0;
     padding: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
 }
 .game-scores li {

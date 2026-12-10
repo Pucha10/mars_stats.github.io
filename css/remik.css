@@ -1,0 +1,722 @@
+/* Remik – motyw "zielony stół" na bazie css/mars.css (ładować PO mars.css) */
+:root {
+    --bg: #08100d;
+    --bg-2: #0d1713;
+    --surface: #111d18;
+    --surface-2: #18271f;
+    --line: #20342a;
+    --line-2: #2d4639;
+    --text: #eef6f1;
+    --muted: #9db3a7;
+    --faint: #6a8377;
+    --accent: #34d399;
+    --accent-2: #10a86b;
+    --accent-soft: rgba(52, 211, 153, 0.16);
+    --gold: #f5c451;
+    --good: #4ade80;
+    --mid: #fbbf24;
+    --bad: #fb7185;
+}
+body {
+    background:
+        radial-gradient(120% 60% at 100% -10%, rgba(16, 168, 107, 0.3), transparent 60%),
+        radial-gradient(80% 40% at -10% 0%, rgba(245, 196, 81, 0.08), transparent 60%),
+        var(--bg);
+    background-attachment: fixed;
+}
+.topbar {
+    background: rgba(8, 16, 13, 0.8);
+}
+.brand b {
+    color: var(--accent);
+}
+.btn-primary,
+.fab {
+    background: linear-gradient(180deg, #4be3a6, var(--accent-2));
+    color: #03170d;
+    box-shadow: 0 10px 28px rgba(16, 168, 107, 0.38);
+}
+.fab {
+    box-shadow: 0 12px 30px rgba(16, 168, 107, 0.45), 0 2px 0 rgba(255, 255, 255, 0.25) inset;
+}
+.chip.is-on {
+    color: #03170d;
+}
+.leader.is-top {
+    background: linear-gradient(145deg, rgba(52, 211, 153, 0.2), rgba(52, 211, 153, 0.04)), var(--surface);
+    border-color: rgba(52, 211, 153, 0.45);
+}
+.pcard:hover {
+    border-color: rgba(52, 211, 153, 0.5);
+}
+.bar-track span {
+    background: linear-gradient(90deg, var(--accent-2), var(--gold));
+}
+.games-nav a.is-here {
+    color: #03170d;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+a {
+    color: var(--accent);
+}
+.pos {
+    color: var(--good);
+}
+.neg {
+    color: var(--bad);
+}
+
+/* ---------- lista gier ---------- */
+.section-title {
+    margin: 18px 0 10px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.section-title .count {
+    font-size: 12px;
+    color: var(--faint);
+    letter-spacing: 0;
+}
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+    animation: pulse 1.8s infinite;
+}
+@keyframes pulse {
+    70% {
+        box-shadow: 0 0 0 8px rgba(52, 211, 153, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+    }
+}
+.rgames {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+.gcard {
+    display: block;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 16px 12px;
+    transition: border-color 0.15s, transform 0.12s;
+}
+.gcard:hover {
+    border-color: var(--line-2);
+}
+.gcard:active {
+    transform: scale(0.985);
+}
+.gcard.is-live {
+    border-color: rgba(52, 211, 153, 0.45);
+    background: linear-gradient(160deg, rgba(52, 211, 153, 0.12), transparent 55%), var(--surface);
+}
+.gcard-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.gcard-num {
+    font-weight: 800;
+    color: var(--muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+.gcard-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: 13px;
+    color: var(--faint);
+}
+.pill {
+    flex-shrink: 0;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 800;
+    background: var(--surface-2);
+    color: var(--muted);
+}
+.pill.live {
+    background: rgba(52, 211, 153, 0.16);
+    color: var(--accent);
+}
+.pill.draw {
+    background: rgba(245, 196, 81, 0.14);
+    color: var(--gold);
+}
+.gcard-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+}
+.gcard-rows li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+}
+.gcard-rows li + li {
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+}
+.gcard-rows .rk {
+    width: 26px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 15px;
+    color: var(--faint);
+    font-weight: 700;
+}
+.gcard-rows .nm {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gcard-rows .is-winner .nm {
+    color: var(--accent);
+}
+.gcard-rows .rw {
+    font-size: 12px;
+    color: var(--faint);
+    white-space: nowrap;
+}
+.gcard-rows .pt {
+    min-width: 56px;
+    text-align: right;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+}
+.gcard-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--muted);
+}
+.gcard-foot b {
+    color: var(--text);
+}
+.gcard-go {
+    font-weight: 800;
+    color: var(--accent);
+    white-space: nowrap;
+}
+.more-btn {
+    margin-top: 12px;
+}
+
+/* ---------- rekordy ---------- */
+.records {
+    display: grid;
+    gap: 8px;
+}
+.record {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+.record-ico {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    background: rgba(255, 255, 255, 0.04);
+}
+.record-txt {
+    min-width: 0;
+    display: grid;
+}
+.record-txt small {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--faint);
+}
+.record-txt span {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.record-txt em {
+    font-style: normal;
+    font-size: 12px;
+    color: var(--muted);
+}
+.record-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+    white-space: nowrap;
+}
+.insight {
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: rgba(245, 196, 81, 0.08);
+    border: 1px solid rgba(245, 196, 81, 0.25);
+    font-size: 14px;
+    color: var(--muted);
+}
+.insight b {
+    color: var(--text);
+}
+
+/* tabela rankingu graczy */
+.tbl-rank .tr {
+    grid-template-columns: minmax(0, 1fr) 34px 40px 56px 62px;
+}
+@media (min-width: 560px) {
+    .tbl-rank .tr {
+        grid-template-columns: minmax(0, 1fr) 46px 52px 64px 72px 72px;
+    }
+}
+.tbl .tr.is-link {
+    cursor: pointer;
+}
+.tbl .tr.is-link:hover {
+    background: var(--line);
+}
+
+/* ---------- ekran gry ---------- */
+.game-hero {
+    padding: 20px 0 14px;
+}
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    font-weight: 700;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 15px;
+}
+.back:hover {
+    color: var(--text);
+}
+.game-hero h1 {
+    margin: 4px 0 6px;
+    font-family: var(--font-display);
+    font-size: clamp(30px, 8vw, 44px);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+}
+.game-hero .sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+    color: var(--muted);
+    font-size: 14px;
+}
+.banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    background: linear-gradient(140deg, rgba(52, 211, 153, 0.18), rgba(52, 211, 153, 0.04)), var(--surface);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+}
+.banner.is-final {
+    background: linear-gradient(140deg, rgba(245, 196, 81, 0.22), rgba(245, 196, 81, 0.04)), var(--surface);
+    border-color: rgba(245, 196, 81, 0.5);
+}
+.banner-ico {
+    font-size: 30px;
+    line-height: 1;
+}
+.banner small {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+.banner b {
+    font-size: 22px;
+    letter-spacing: -0.01em;
+}
+.standings {
+    display: grid;
+    gap: 8px;
+}
+.stand {
+    display: grid;
+    grid-template-columns: 34px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+.stand.first {
+    border-color: rgba(245, 196, 81, 0.45);
+}
+.stand-rank {
+    font-size: 22px;
+    text-align: center;
+    font-weight: 800;
+    color: var(--faint);
+}
+.stand-name {
+    min-width: 0;
+    display: grid;
+}
+.stand-name b {
+    font-size: 17px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.stand-name small {
+    font-size: 12px;
+    color: var(--faint);
+}
+.stand-pts {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+.stand-bar {
+    grid-column: 2 / -1;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--surface-2);
+    overflow: hidden;
+}
+.stand-bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+}
+
+/* tabela rozdań – przewijana w poziomie tylko wewnątrz karty */
+.rt-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -16px;
+    padding: 0 16px;
+}
+.rtable {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+}
+.rtable th,
+.rtable td {
+    padding: 9px 6px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    white-space: nowrap;
+}
+.rtable th {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--faint);
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.rtable th.pl {
+    color: var(--muted);
+}
+.rtable td.n {
+    color: var(--faint);
+    font-weight: 700;
+}
+.rtable td.dl {
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.rtable td.win {
+    color: var(--good);
+    font-weight: 800;
+}
+.rtable td.win::before {
+    content: "★ ";
+    color: var(--gold);
+    font-size: 11px;
+}
+.rtable td.lose {
+    color: var(--bad);
+}
+.rtable tfoot td {
+    border-bottom: 0;
+    padding-top: 12px;
+    font-weight: 800;
+    font-size: 16px;
+}
+.rtable .del {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    color: var(--faint);
+    font-size: 13px;
+}
+.rtable .del:hover {
+    background: rgba(251, 113, 133, 0.14);
+    color: var(--bad);
+}
+.chart-box {
+    position: relative;
+    height: 260px;
+}
+.chart-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -16px;
+    padding: 0 16px;
+}
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+}
+.legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: -1px;
+}
+.game-actions-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+/* formularz rozdania */
+.dealer-note {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+.rrows {
+    display: grid;
+    gap: 8px;
+}
+.rrow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 92px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    transition: border-color 0.15s, background 0.15s;
+}
+.rrow.is-out {
+    border-color: rgba(52, 211, 153, 0.55);
+    background: linear-gradient(140deg, rgba(52, 211, 153, 0.14), transparent), var(--surface);
+}
+.rrow-name {
+    min-width: 0;
+    display: grid;
+}
+.rrow-name b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.rrow-name small {
+    font-size: 12px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+}
+.out-btn {
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line-2);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.rrow.is-out .out-btn {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #03170d;
+}
+.rrow .input {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.rrow.is-out .input {
+    opacity: 0.4;
+}
+.round-preview {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+    min-height: 20px;
+}
+.round-preview b {
+    color: var(--accent);
+}
+
+/* nowa gra – wybór graczy */
+.pick-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.pick-list .chip {
+    min-height: 42px;
+    font-size: 15px;
+}
+.order-list {
+    display: grid;
+    gap: 6px;
+    counter-reset: ord;
+}
+.order-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    counter-increment: ord;
+}
+.order-item::before {
+    content: counter(ord);
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--surface-2);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+}
+.order-item b {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.order-item .icon-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+}
+
+@media (min-width: 720px) {
+    .rgames {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+    .records {
+        grid-template-columns: 1fr 1fr;
+    }
+    .game-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+    }
+    .chart-box {
+        height: 300px;
+    }
+}
+
+/* długie imiona nie mogą rozpychać list */
+.gcard-rows,
+.standings,
+.records,
+.rrows,
+.order-list {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.tabs {
+    background: rgba(17, 29, 24, 0.88);
+}
+/* ekran gry: na telefonie jedna kolumna w kolejności ważności */
+.game-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+.game-layout .col {
+    display: contents;
+}
+.o-1 { order: 1; }
+.o-2 { order: 2; }
+.o-3 { order: 3; }
+.o-4 { order: 4; }
+.o-5 { order: 5; }
+@media (min-width: 720px) {
+    .game-layout {
+        grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+        align-items: start;
+    }
+    .game-layout .col {
+        display: grid;
+        gap: 14px;
+        align-content: start;
+        min-width: 0;
+    }
+}
