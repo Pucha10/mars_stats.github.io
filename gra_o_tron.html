@@ -2,498 +2,141 @@
 <html lang="pl">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content="Gra o Tron - Statystyki" />
-        <title>Gra o Tron - Statystyki</title>
-        <link rel="stylesheet" href="css/style.css" />
-
-        <!-- TomSelect (CSS i JS) -->
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="description" content="Gra o tron – partie, rody i statystyki" />
+        <meta name="theme-color" content="#0a0d13" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Gra o tron" />
+        <meta name="format-detection" content="telephone=no" />
         <link
-            href="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/css/tom-select.css"
-            rel="stylesheet"
+            rel="icon"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 44 L14 16 L24 30 L32 10 L40 30 L50 16 L56 44 Z' fill='%23e9c46a'/%3E%3Crect x='8' y='46' width='48' height='8' rx='2' fill='%23e9c46a'/%3E%3C/svg%3E"
         />
-        <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/js/tom-select.complete.min.js"></script>
-
-        <style>
-            /* Dopasowanie TomSelect */
-            .ts-control {
-                border-radius: 8px !important;
-                padding: 8px 12px !important;
-                border: 1px solid #cbd5e1 !important;
-                font-size: 14px !important;
-                min-height: 40px !important;
-            }
-            .ts-dropdown {
-                border-radius: 8px !important;
-                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
-                z-index: 9999 !important;
-            }
-
-            /* Formularz nowej gry */
-            .got-setup-card {
-                background: #ffffff;
-                border-radius: 12px;
-                padding: 20px;
-                margin-bottom: 25px;
-                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-                display: none;
-            }
-            .houses-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-                gap: 12px;
-                margin-bottom: 18px;
-            }
-            .house-field {
-                display: flex;
-                flex-direction: column;
-                gap: 4px;
-            }
-            .house-field label {
-                font-weight: 700;
-                font-size: 13px;
-                color: #334155;
-            }
-            .got-input {
-                padding: 9px 12px;
-                border: 1px solid #cbd5e1;
-                border-radius: 8px;
-                font-size: 14px;
-                width: 100%;
-                background: #fff;
-                box-sizing: border-box;
-            }
-            .form-row-bottom {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 15px;
-                margin-bottom: 15px;
-            }
-
-            /* Tagi stanów */
-            .tag-wasal {
-                color: #854d0e;
-                background-color: #fef9c3;
-                padding: 2px 6px;
-                border-radius: 4px;
-                font-weight: 600;
-                font-size: 11px;
-                display: inline-block;
-            }
-            .tag-none {
-                color: #94a3b8;
-                font-weight: normal;
-            }
-
-            /* --- KONTENER GIER (DESKTOP) --- */
-            .got-games-container {
-                width: 100%;
-                margin-top: 15px;
-                overflow-x: auto;
-            }
-
-            .got-desktop-header {
-                display: grid;
-                grid-template-columns: 60px repeat(8, 1fr) 110px 100px 1.4fr 80px;
-                gap: 4px;
-                background: #1e293b;
-                color: #fff;
-                padding: 10px 8px;
-                border-radius: 8px 8px 0 0;
-                font-size: 12px;
-                font-weight: 700;
-                text-align: center;
-                align-items: center;
-                min-width: 1050px;
-            }
-
-            .got-game-row {
-                display: grid;
-                grid-template-columns: 60px repeat(8, 1fr) 110px 100px 1.4fr 80px;
-                gap: 4px;
-                background: #fff;
-                border-bottom: 1px solid #e2e8f0;
-                padding: 10px 8px;
-                font-size: 13px;
-                text-align: center;
-                align-items: center;
-                min-width: 1050px;
-            }
-            .got-game-row:nth-child(even) {
-                background: #f8fafc;
-            }
-
-            /* Na komputerze ukrywamy elementy mobilne */
-            .got-mobile-header { display: none !important; }
-            .got-houses-grid-mobile { display: none !important; }
-
-            /* --- WIDOK MOBILNY --- */
-            @media (max-width: 860px) {
-                .form-row-bottom { grid-template-columns: 1fr; }
-                .got-desktop-header { display: none !important; }
-
-                .got-game-row {
-                    display: flex !important;
-                    flex-direction: column !important;
-                    gap: 8px !important;
-                    background: #ffffff !important;
-                    border: 1px solid #e2e8f0 !important;
-                    border-radius: 14px !important;
-                    padding: 12px !important;
-                    margin-bottom: 18px !important;
-                    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05) !important;
-                    min-width: 0 !important;
-                }
-
-                .got-desktop-cell { display: none !important; }
-
-                .got-mobile-header {
-                    display: flex !important;
-                    flex-direction: column;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 5px;
-                    background: #f8fafc;
-                    margin: -12px -12px 6px -12px;
-                    padding: 10px;
-                    border-radius: 14px 14px 0 0;
-                    border-bottom: 1px solid #e2e8f0;
-                    width: calc(100% + 24px);
-                    box-sizing: border-box;
-                }
-                .got-mobile-game-num {
-                    font-size: 16px;
-                    font-weight: 800;
-                    color: #0f172a;
-                }
-                .got-mobile-winner {
-                    background: #dcfce7;
-                    color: #166534;
-                    font-weight: 700;
-                    padding: 3px 14px;
-                    border-radius: 20px;
-                    font-size: 13px;
-                    border: 1px solid #bbf7d0;
-                }
-
-                .got-houses-grid-mobile {
-                    display: grid !important;
-                    grid-template-columns: 1fr 1fr;
-                    gap: 6px;
-                    width: 100%;
-                }
-
-                .got-house-chip {
-                    background: #f8fafc;
-                    border: 1px solid #e2e8f0;
-                    border-radius: 8px;
-                    padding: 6px 4px;
-                    text-align: center;
-                    box-sizing: border-box;
-                }
-                .got-house-chip.is-winner {
-                    background: #f0fdf4;
-                    border-color: #86efac;
-                }
-                .got-house-chip.is-empty {
-                    opacity: 0.45;
-                }
-                .got-chip-title {
-                    font-size: 10px;
-                    font-weight: 700;
-                    color: #64748b;
-                    text-transform: uppercase;
-                    margin-bottom: 1px;
-                }
-                .got-chip-player {
-                    font-size: 13px;
-                    font-weight: 700;
-                    color: #0f172a;
-                    word-break: break-word;
-                }
-
-                .got-cell-photo, .got-cell-comment, .got-cell-actions {
-                    width: 100%;
-                    text-align: center;
-                    display: flex;
-                    justify-content: center;
-                }
-
-                .got-comment-box {
-                    background: #f1f5f9;
-                    padding: 8px 12px;
-                    border-radius: 8px;
-                    font-size: 12px;
-                    color: #334155;
-                    text-align: center;
-                    width: 100%;
-                    box-sizing: border-box;
-                    line-height: 1.4;
-                }
-
-                .got-cell-actions {
-                    border-top: 1px solid #f1f5f9;
-                    padding-top: 8px;
-                    margin-top: 2px;
-                }
-            }
-
-            /* --- MODAL PRZYDZIAŁU RODÓW --- */
-            .modal-overlay {
-                position: fixed;
-                top: 0; left: 0;
-                width: 100vw; height: 100vh;
-                background: rgba(15, 23, 42, 0.7);
-                backdrop-filter: blur(4px);
-                display: none;
-                justify-content: center;
-                align-items: center;
-                z-index: 10000;
-                padding: 15px;
-                box-sizing: border-box;
-            }
-            .modal-card {
-                background: #ffffff;
-                border-radius: 16px;
-                max-width: 550px;
-                width: 100%;
-                max-height: 90vh;
-                overflow-y: auto;
-                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-                display: flex;
-                flex-direction: column;
-            }
-            .modal-header {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 16px 20px;
-                background: #1e293b;
-                color: #ffffff;
-                border-radius: 16px 16px 0 0;
-            }
-            .modal-header h3 { margin: 0; font-size: 17px; }
-            .btn-close-modal {
-                background: transparent; border: none;
-                color: #cbd5e1; font-size: 24px;
-                cursor: pointer; line-height: 1;
-            }
-            .btn-close-modal:hover { color: #ffffff; }
-            .modal-body { padding: 18px; }
-
-            .draft-result-grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 8px;
-                margin: 15px 0;
-            }
-            .draft-item {
-                background: #f8fafc;
-                border: 1px solid #e2e8f0;
-                border-radius: 10px;
-                padding: 8px 10px;
-                display: flex;
-                flex-direction: column;
-                gap: 2px;
-            }
-            .draft-item-house {
-                font-size: 11px;
-                font-weight: 700;
-                color: #64748b;
-                text-transform: uppercase;
-            }
-            .draft-item-player {
-                font-size: 14px;
-                font-weight: 800;
-                color: #0f172a;
-            }
-            .draft-item-meta {
-                font-size: 10px;
-                color: #166534;
-                font-weight: 600;
-            }
-            .draft-item-meta.repeated {
-                color: #b45309;
-            }
-            .btn-draft-action {
-                background: #4f46e5;
-                color: #fff;
-                font-weight: 700;
-                border: none;
-                padding: 10px 16px;
-                border-radius: 8px;
-                cursor: pointer;
-                transition: background 0.2s;
-            }
-            .btn-draft-action:hover { background: #4338ca; }
-        </style>
+        <title>Gra o tron · Mars Stats</title>
+        <link rel="stylesheet" href="css/mars.css" />
+        <link rel="stylesheet" href="css/remik.css" />
+        <link rel="stylesheet" href="css/got.css" />
     </head>
     <body>
-        <div class="container">
-            <header class="main-header">
-                <div
-                    class="header-actions"
-                    style="
-                        width: 100%;
-                        justify-content: space-between;
-                        display: flex;
-                        flex-wrap: wrap;
-                        gap: 10px;
-                    "
-                >
-                    <div class="action-column" style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button
-                            id="btn-toggle-form"
-                            class="btn-primary"
-                            onclick="toggleNewGameForm()"
-                        >
-                            <span class="icon">+</span> Nowa Gra
-                        </button>
-                        <button
-                            class="btn-primary"
-                            style="background: #4f46e5;"
-                            onclick="openDraftModal()"
-                        >
-                            <span class="icon">🎲</span> Przydziel rody
-                        </button>
-                    </div>
+        <header class="topbar">
+            <div class="topbar-inner">
+                <a class="brand" href="index.html" aria-label="Mars Stats – strona główna">
+                    <span class="brand-planet" aria-hidden="true"></span>
+                    <span>Mars<b>Stats</b></span>
+                </a>
+                <nav class="games-nav" aria-label="Gry">
+                    <a href="index.html">🪐 Mars</a>
+                    <a href="remik_stats.html">🎴 Remik</a>
+                    <a href="tysiac.html">🃏 Tysiąc</a>
+                    <a href="gra_o_tron.html" class="is-here" aria-current="page">👑 Gra o tron</a>
+                    <a href="rumikub.html">🀄 Rumikub</a>
+                    <a href="seti.html">🛸 SETI</a>
+                    <a href="world-cup-login.html">⚽ Mundial</a>
+                </nav>
+            </div>
+        </header>
 
-                    <div class="action-column">
-                        <a href="gra_o_tron_statystyki.html" class="btn-secondary">
-                            <span class="icon">📊</span> Statystyki
-                        </a>
-                    </div>
-                </div>
-            </header>
+        <main class="page">
+            <section class="hero">
+                <p class="eyebrow">Gra planszowa · 3–8 graczy</p>
+                <h1>Gra o tron</h1>
+                <div id="hero-summary" class="hero-summary" aria-live="polite"></div>
+            </section>
 
-            <!-- FORMULARZ NOWEJ GRY -->
-            <div id="new-game-setup" class="got-setup-card">
-                <h3 style="margin-top: 0; margin-bottom: 15px">
-                    🛡️ Nowa Partia Gry o Tron
-                </h3>
-
-                <div class="houses-grid">
-                    <div class="house-field">
-                        <label for="house-baratheon">👑 Baratheon</label>
-                        <select id="house-baratheon" class="house-select"></select>
-                    </div>
-                    <div class="house-field">
-                        <label for="house-lannister">🦁 Lannister</label>
-                        <select id="house-lannister" class="house-select"></select>
-                    </div>
-                    <div class="house-field">
-                        <label for="house-stark">🐺 Stark</label>
-                        <select id="house-stark" class="house-select"></select>
-                    </div>
-                    <div class="house-field">
-                        <label for="house-greyjoy">🦑 Greyjoy</label>
-                        <select id="house-greyjoy" class="house-select"></select>
-                    </div>
-                    <div class="house-field">
-                        <label for="house-tyrell">🌹 Tyrell</label>
-                        <select id="house-tyrell" class="house-select"></select>
-                    </div>
-                    <div class="house-field">
-                        <label for="house-martell">☀️ Martell</label>
-                        <select id="house-martell" class="house-select"></select>
-                    </div>
-                    <div class="house-field">
-                        <label for="house-arryn">🦅 Arryn</label>
-                        <select id="house-arryn" class="house-select"></select>
-                    </div>
-                    <div class="house-field">
-                        <label for="house-targaryen">🐉 Targaryen</label>
-                        <select id="house-targaryen" class="house-select"></select>
-                    </div>
-                </div>
-
-                <div class="form-row-bottom">
-                    <div class="house-field">
-                        <label for="game-winner">🏆 Kto wygrał?</label>
-                        <select id="game-winner"></select>
-                    </div>
-                    <div class="house-field">
-                        <label for="game-image">🖼️ Zdjęcie z gry (opcjonalne)</label>
-                        <input type="file" id="game-image" accept="image/*" class="got-input" />
-                    </div>
-                </div>
-
-                <div class="house-field" style="margin-bottom: 20px">
-                    <label for="game-comment">📝 Komentarz / Szczegóły punktów</label>
-                    <input type="text" id="game-comment" class="got-input" placeholder="np. 7 zamków w 8 rundzie..." />
-                </div>
-
-                <div style="display: flex; gap: 10px">
-                    <button class="btn-primary" id="btn-save-got" onclick="saveGotGame()">Zapisz grę</button>
-                    <button class="btn-secondary" onclick="toggleNewGameForm(false)">Anuluj</button>
+            <div class="tabs-bar">
+                <div class="tabs" role="tablist" aria-label="Widok">
+                    <button class="tab is-active" role="tab" aria-selected="true" data-tab="games">Partie</button>
+                    <button class="tab" role="tab" aria-selected="false" data-tab="stats">Statystyki</button>
                 </div>
             </div>
 
-            <!-- TABELA GIER -->
-            <div class="got-games-container">
-                <div class="got-desktop-header">
-                    <div>Nr gry</div>
-                    <div>Baratheon</div>
-                    <div>Lannister</div>
-                    <div>Stark</div>
-                    <div>Greyjoy</div>
-                    <div>Tyrell</div>
-                    <div>Martell</div>
-                    <div>Arryn</div>
-                    <div>Targaryen</div>
-                    <div>Kto wygrał</div>
-                    <div>Zdjęcie</div>
-                    <div>Komentarz</div>
-                    <div>Akcje</div>
+            <section id="view-games">
+                <div class="top-actions">
+                    <button type="button" id="draft-btn" class="btn btn-ghost">🎲 Przydziel rody</button>
                 </div>
-                <div id="got-results-body">
-                    <div style="text-align: center; padding: 25px; background: #fff; border-radius: 8px;">
-                        Ładowanie partii...
+                <div id="player-filter" class="chips" role="group" aria-label="Filtruj po graczu"></div>
+                <div id="games-box"><div class="empty">Wczytywanie partii…</div></div>
+            </section>
+
+            <section id="view-stats" class="view" hidden></section>
+        </main>
+
+        <button id="fab" class="fab" type="button"><span aria-hidden="true">＋</span> Nowa partia</button>
+
+        <!-- NOWA / EDYCJA PARTII -->
+        <div id="game-sheet" class="sheet" hidden>
+            <div class="sheet-backdrop" data-close></div>
+            <form id="game-form" class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="form-title" novalidate>
+                <div class="sheet-head">
+                    <span class="sheet-grabber" aria-hidden="true"></span>
+                    <h2 id="form-title">Nowa partia</h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Zamknij">✕</button>
+                </div>
+                <div class="sheet-body">
+                    <h3 class="form-section">Kto grał którym rodem?</h3>
+                    <div id="house-rows" class="hrows"></div>
+                    <h3 class="form-section">🏆 Kto zasiadł na Żelaznym Tronie?</h3>
+                    <div id="winner-chips" class="winner-chips" role="group" aria-label="Zwycięzca"></div>
+                    <label class="field">
+                        <span>Zdjęcie z gry <small id="f-img-current"></small></span>
+                        <input id="f-img" class="input input-file" type="file" accept="image/*" />
+                    </label>
+                    <label class="field">
+                        <span>Komentarz</span>
+                        <textarea id="f-comment" class="input" rows="2" placeholder="np. 7 zamków w 8 rundzie…"></textarea>
+                    </label>
+                    <p id="form-error" class="form-error" role="alert" hidden></p>
+                </div>
+                <div class="sheet-foot">
+                    <button type="button" class="btn btn-ghost" data-close>Anuluj</button>
+                    <button type="submit" id="form-save" class="btn btn-primary">Zapisz partię</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- PRZYDZIAŁ RODÓW -->
+        <div id="draft-sheet" class="sheet" hidden>
+            <div class="sheet-backdrop" data-close></div>
+            <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="draft-title">
+                <div class="sheet-head">
+                    <span class="sheet-grabber" aria-hidden="true"></span>
+                    <h2 id="draft-title">🎲 Przydziel rody</h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Zamknij">✕</button>
+                </div>
+                <div class="sheet-body">
+                    <p class="muted small" style="margin: 0">Wybierz graczy (3–8). Losowanie daje każdemu ród, którym grał najrzadziej, a remisy rozstrzyga los.</p>
+                    <div id="draft-pick" class="pick-list" role="group" aria-label="Gracze do losowania"></div>
+                    <button type="button" id="draft-run" class="btn btn-primary btn-block">🎲 Wylosuj rody</button>
+                    <div id="draft-result" hidden>
+                        <h3 class="form-section" style="margin-bottom: 10px">Wynik</h3>
+                        <div id="draft-grid" class="draft-grid"></div>
+                        <div class="game-actions-bar" style="margin-top: 12px">
+                            <button type="button" id="draft-again" class="btn btn-ghost">🔄 Jeszcze raz</button>
+                            <button type="button" id="draft-apply" class="btn btn-primary">📋 Użyj w partii</button>
+                        </div>
                     </div>
+                    <p id="draft-error" class="form-error" role="alert" hidden></p>
                 </div>
             </div>
         </div>
 
-        <!-- MODAL PRZYDZIAŁU RODÓW -->
-        <div id="draft-modal" class="modal-overlay" onclick="closeDraftModalOutside(event)">
-            <div class="modal-card">
-                <div class="modal-header">
-                    <h3>🎲 Inteligentny Przydział Rodów</h3>
-                    <button class="btn-close-modal" onclick="closeDraftModal()">&times;</button>
+        <!-- KARTA GRACZA -->
+        <div id="player-sheet" class="sheet" hidden>
+            <div class="sheet-backdrop" data-close></div>
+            <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="player-title">
+                <div class="sheet-head">
+                    <span class="sheet-grabber" aria-hidden="true"></span>
+                    <h2 id="player-title"></h2>
+                    <button type="button" class="icon-btn" data-close aria-label="Zamknij">✕</button>
                 </div>
-                <div class="modal-body">
-                    <p style="margin: 0 0 8px 0; font-size: 13px; color: #475569;">
-                        Wybierz graczy biorących udział w partii (od 3 do 8 osób):
-                    </p>
-                    <div style="margin-bottom: 15px;">
-                        <select id="draft-players-select" multiple placeholder="Wybierz od 3 do 8 graczy..."></select>
-                    </div>
-
-                    <div style="display: flex; gap: 8px; margin-bottom: 15px;">
-                        <button class="btn-draft-action" style="width: 100%;" onclick="runDraftAlgorithm()">
-                            🎲 Wylosuj przydział rodów
-                        </button>
-                    </div>
-
-                    <!-- WYNIK LOSOWANIA -->
-                    <div id="draft-result-area" style="display: none;">
-                        <h4 style="margin: 10px 0 6px 0; font-size: 14px; color: #0f172a;">🛡️ Wynik przydziału:</h4>
-                        <div id="draft-result-grid" class="draft-result-grid"></div>
-
-                        <div style="display: flex; gap: 8px; margin-top: 15px;">
-                            <button class="btn-primary" style="flex: 1;" onclick="applyDraftToForm()">
-                                📋 Zastosuj w nowej grze
-                            </button>
-                            <button class="btn-secondary" onclick="runDraftAlgorithm()">
-                                🔄 Losuj ponownie
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <div id="player-body" class="sheet-body"></div>
             </div>
         </div>
 
         <script src="js/supaBaseScript.js"></script>
-        <script src="js/gra_o_tron.js"></script>
+        <script src="js/ui-core.js"></script>
+        <script src="js/got.js"></script>
     </body>
 </html>
