@@ -239,15 +239,14 @@ body.live {
     height: 96px;
     flex-shrink: 0;
     margin-right: -18px;
-    padding: 6px;
+    padding: 0;
     border-radius: 9px;
     background: linear-gradient(180deg, #fff, #f7f1e8);
     border: 1px solid #d8cbbd;
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    display: block;
     position: relative;
+    overflow: hidden; /* nic nie wystaje poza kartę */
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
@@ -269,24 +268,33 @@ body.live {
 .card-black {
     color: #1d1b22;
 }
+/* rogi przypięte do krawędzi karty, środek zawsze na środku */
 .card-corner {
+    position: absolute;
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 1px;
     line-height: 1;
     font-weight: 700;
     font-size: 15px;
 }
 .card-corner.top-left {
-    align-self: flex-start;
+    top: 5px;
+    left: 5px;
 }
 .card-corner.bottom-right {
-    align-self: flex-end;
+    bottom: 5px;
+    right: 5px;
     transform: rotate(180deg);
 }
 .card-center {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
     font-size: 28px;
-    align-self: center;
+    line-height: 1;
 }
 .playing-card.selected-for-discard {
     transform: translateY(-22px) !important;
@@ -330,15 +338,22 @@ body.live {
     }
     .playing-card {
         width: 58px !important;
-        height: 82px !important;
+        height: 84px !important;
         margin-right: 0 !important;
-        padding: 4px 5px !important;
     }
     .card-center {
         font-size: 22px !important;
     }
     .card-corner {
         font-size: 13px !important;
+    }
+    .card-corner.top-left {
+        top: 4px;
+        left: 4px;
+    }
+    .card-corner.bottom-right {
+        bottom: 4px;
+        right: 4px;
     }
     .card-back-count {
         font-size: 12px;
@@ -347,7 +362,13 @@ body.live {
 @media (max-width: 360px) {
     .playing-card {
         width: 52px !important;
-        height: 76px !important;
+        height: 78px !important;
+    }
+    .card-corner {
+        font-size: 12px !important;
+    }
+    .card-center {
+        font-size: 20px !important;
     }
 }
 
