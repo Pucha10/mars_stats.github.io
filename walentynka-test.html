@@ -4,12 +4,190 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Walentynka – test</title>
+    <title>Oceń Pokémony – 1. generacja</title>
     <style>
-        body { margin: 0; background: #fff; font-family: sans-serif; display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+        :root {
+            --bg: #f6f7fb;
+            --card: #ffffff;
+            --text: #1f2330;
+            --muted: #6b7184;
+            --accent: #e3350d;
+            --star: #ffb400;
+            --star-off: #d9dce5;
+            --line: #e6e8ef;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            padding-bottom: 96px;
+        }
+        header {
+            background: linear-gradient(135deg, #e3350d, #c4200a);
+            color: #fff;
+            padding: 28px 20px 22px;
+            text-align: center;
+        }
+        header h1 { margin: 0 0 6px; font-size: 1.7rem; }
+        header p { margin: 0; opacity: .9; }
+
+        .toolbar {
+            position: sticky; top: 0; z-index: 5;
+            background: rgba(246,247,251,.95);
+            backdrop-filter: blur(6px);
+            border-bottom: 1px solid var(--line);
+            padding: 12px 16px;
+            display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
+        }
+        .toolbar input {
+            flex: 1 1 220px; max-width: 360px;
+            padding: 10px 14px; font-size: 1rem;
+            border: 1px solid var(--line); border-radius: 999px; background: #fff;
+        }
+        .progress { font-weight: 600; color: var(--muted); white-space: nowrap; }
+        .progress b { color: var(--text); }
+
+        .grid {
+            max-width: 1100px; margin: 20px auto; padding: 0 16px;
+            display: grid; gap: 14px;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 12px 10px 14px;
+            text-align: center;
+            transition: box-shadow .15s, border-color .15s;
+        }
+        .card.rated { border-color: #ffd36b; box-shadow: 0 2px 10px rgba(255,180,0,.18); }
+        .card .num { font-size: .8rem; color: var(--muted); }
+        .card img {
+            width: 110px; height: 110px; object-fit: contain; display: block; margin: 4px auto;
+        }
+        .card .name { font-weight: 700; margin: 2px 0 8px; }
+
+        .stars {
+            border: 0; margin: 0; padding: 0;
+            display: inline-flex; flex-direction: row-reverse; gap: 2px;
+        }
+        .stars legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+        .stars input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .stars label {
+            font-size: 1.6rem; line-height: 1; cursor: pointer;
+            color: var(--star-off); padding: 2px;
+            transition: color .1s, transform .1s;
+        }
+        .stars label:hover, .stars label:hover ~ label,
+        .stars input:checked ~ label { color: var(--star); }
+        .stars label:active { transform: scale(1.2); }
+        .stars input:focus-visible + label { outline: 2px solid var(--accent); border-radius: 4px; }
+
+        .empty { text-align: center; color: var(--muted); padding: 40px 0; display: none; }
+
+        .submit-bar {
+            position: fixed; left: 0; right: 0; bottom: 0;
+            background: #fff; border-top: 1px solid var(--line);
+            padding: 14px 16px; display: flex; justify-content: center;
+        }
+        .submit-bar button {
+            background: var(--accent); color: #fff; border: 0;
+            font-size: 1.05rem; font-weight: 700;
+            padding: 14px 36px; border-radius: 999px; cursor: pointer;
+            width: 100%; max-width: 420px;
+        }
+        .submit-bar button:disabled { background: #c9ccd6; cursor: not-allowed; }
+
+        .thanks {
+            display: none; min-height: 100vh;
+            align-items: center; justify-content: center; flex-direction: column;
+            text-align: center; padding: 20px;
+        }
+        .thanks h1 { font-size: 2.2rem; margin: 0 0 8px; color: var(--accent); }
+        .thanks p { color: var(--muted); margin: 0; }
+        body.done { padding-bottom: 0; }
+        body.done .thanks { display: flex; }
+        body.done header, body.done form { display: none; }
     </style>
 </head>
 <body>
-    <h1>Tutaj powstanie strona</h1>
+    <header>
+        <h1>Oceń Pokémony</h1>
+        <p>1. generacja – 151 Pokémonów. Daj każdemu od 1 do 5 gwiazdek.</p>
+    </header>
+
+    <form id="survey">
+        <div class="toolbar">
+            <input type="search" id="search" placeholder="Szukaj po nazwie lub numerze…" aria-label="Szukaj Pokémona">
+            <div class="progress">Ocenione: <b id="count">0</b> / <span id="total">151</span></div>
+        </div>
+        <div class="grid" id="grid"></div>
+        <p class="empty" id="empty">Brak Pokémona o takiej nazwie.</p>
+        <div class="submit-bar">
+            <button type="submit" id="submit" disabled>Wyślij oceny</button>
+        </div>
+    </form>
+
+    <section class="thanks" aria-live="polite">
+        <h1>Dziękujemy za Twój głos!</h1>
+        <p>Twoje oceny zostały przesłane.</p>
+    </section>
+
+    <script>
+        const names = ["Bulbasaur","Ivysaur","Venusaur","Charmander","Charmeleon","Charizard","Squirtle","Wartortle","Blastoise","Caterpie","Metapod","Butterfree","Weedle","Kakuna","Beedrill","Pidgey","Pidgeotto","Pidgeot","Rattata","Raticate","Spearow","Fearow","Ekans","Arbok","Pikachu","Raichu","Sandshrew","Sandslash","Nidoran♀","Nidorina","Nidoqueen","Nidoran♂","Nidorino","Nidoking","Clefairy","Clefable","Vulpix","Ninetales","Jigglypuff","Wigglytuff","Zubat","Golbat","Oddish","Gloom","Vileplume","Paras","Parasect","Venonat","Venomoth","Diglett","Dugtrio","Meowth","Persian","Psyduck","Golduck","Mankey","Primeape","Growlithe","Arcanine","Poliwag","Poliwhirl","Poliwrath","Abra","Kadabra","Alakazam","Machop","Machoke","Machamp","Bellsprout","Weepinbell","Victreebel","Tentacool","Tentacruel","Geodude","Graveler","Golem","Ponyta","Rapidash","Slowpoke","Slowbro","Magnemite","Magneton","Farfetch'd","Doduo","Dodrio","Seel","Dewgong","Grimer","Muk","Shellder","Cloyster","Gastly","Haunter","Gengar","Onix","Drowzee","Hypno","Krabby","Kingler","Voltorb","Electrode","Exeggcute","Exeggutor","Cubone","Marowak","Hitmonlee","Hitmonchan","Lickitung","Koffing","Weezing","Rhyhorn","Rhydon","Chansey","Tangela","Kangaskhan","Horsea","Seadra","Goldeen","Seaking","Staryu","Starmie","Mr. Mime","Scyther","Jynx","Electabuzz","Magmar","Pinsir","Tauros","Magikarp","Gyarados","Lapras","Ditto","Eevee","Vaporeon","Jolteon","Flareon","Porygon","Omanyte","Omastar","Kabuto","Kabutops","Aerodactyl","Snorlax","Articuno","Zapdos","Moltres","Dratini","Dragonair","Dragonite","Mewtwo","Mew"];
+
+        const img = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+        const grid = document.getElementById('grid');
+        const labels = ['słabo', 'tak sobie', 'ok', 'fajny', 'super'];
+
+        document.getElementById('total').textContent = names.length;
+
+        grid.innerHTML = names.map((name, i) => {
+            const id = i + 1;
+            const no = '#' + String(id).padStart(3, '0');
+            let stars = '';
+            for (let s = 5; s >= 1; s--) {
+                stars += `<input type="radio" id="p${id}s${s}" name="p${id}" value="${s}">` +
+                         `<label for="p${id}s${s}" title="${s} – ${labels[s-1]}">★</label>`;
+            }
+            return `<div class="card" data-name="${name.toLowerCase()} ${id} ${no}">
+                <div class="num">${no}</div>
+                <img src="${img(id)}" alt="${name}" loading="lazy" width="110" height="110">
+                <div class="name">${name}</div>
+                <fieldset class="stars"><legend>Ocena: ${name}</legend>${stars}</fieldset>
+            </div>`;
+        }).join('');
+
+        const form = document.getElementById('survey');
+        const count = document.getElementById('count');
+        const submit = document.getElementById('submit');
+
+        form.addEventListener('change', e => {
+            if (e.target.type !== 'radio') return;
+            e.target.closest('.card').classList.add('rated');
+            const n = form.querySelectorAll('.stars input:checked').length;
+            count.textContent = n;
+            submit.disabled = n === 0;
+        });
+
+        document.getElementById('search').addEventListener('input', e => {
+            const q = e.target.value.trim().toLowerCase();
+            let visible = 0;
+            grid.querySelectorAll('.card').forEach(c => {
+                const show = !q || c.dataset.name.includes(q);
+                c.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            document.getElementById('empty').style.display = visible ? 'none' : 'block';
+        });
+
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            document.body.classList.add('done');
+            window.scrollTo(0, 0);
+        });
+    </script>
 </body>
 </html>
