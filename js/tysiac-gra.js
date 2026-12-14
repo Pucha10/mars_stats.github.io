@@ -35,12 +35,12 @@ async function initGame() {
     currentPlayers = game.players;
     gamePassword = game.password_plain;
 
-    // 1. Zabezpieczenie na 2 graczy
-    if (currentPlayers.length !== 2) {
+    // 1. Gra na żywo: 2, 3 lub 4 graczy
+    if (currentPlayers.length < 2 || currentPlayers.length > 4) {
         document.getElementById("table-area-content").innerHTML = `
             <div class="board-status-message">
                 <h3 style="color:#d93025;">Brak obsługi</h3>
-                <p>Wirtualna rozgrywka na telefonach obsługuje obecnie wyłącznie grę dla 2 graczy!</p>
+                <p>Wirtualna rozgrywka na telefonach obsługuje gry dla 2, 3 lub 4 graczy.</p>
                 <a href="tysiac_detale.html?id=${gameId}" class="btn-primary" style="display:inline-block; text-decoration:none;">Wróć do tabeli</a>
             </div>
         `;
@@ -206,6 +206,66 @@ function saveViewerProfile() {
     }
 }
 
+// ---------- 2 / 3 / 4 graczy ----------
+// 2 graczy: po 10 kart, 2 musiki po 2 karty, licytant odrzuca 2 karty.
+// 3 graczy: po 7 kart, musik 3 karty, licytant oddaje po 1 karcie każdemu rywalowi (wszyscy mają po 8).
+// 4 graczy: rozdający pauzuje i dostaje punkty z musika (meldunek + 50 za asa), reszta jak przy 3.
+const CARD_VALUES = { A: 11, 10: 10, K: 4, Q: 3, J: 2, 9: 0 };
+const CARD_STRENGTH = { A: 5, 10: 4, K: 3, Q: 2, J: 1, 9: 0 };
+const MELD_VALUES = { H: 100, D: 80, C: 60, S: 40 };
+const SUIT_SYMBOLS = { H: "♥", D: "♦", C: "♣", S: "♠" };
+
+const escH = (s) =>
+    String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const isMultiGame = () => currentPlayers.length >= 3;
+
+// Gracze biorący udział w rozdaniu (przy 4 osobach rozdający pauzuje)
+function playersInRound(dealer) {
+    return currentPlayers.length === 4 ? currentPlayers.filter((p) => p !== dealer) : currentPlayers.slice();
+}
+function roundPlayers() {
+    return playersInRound(activeState ? activeState.dealer : nextShuffler);
+}
+
+// Następny gracz (zgodnie z kolejnością w grze) spośród dozwolonych
+function nextPlayer(from, allowed) {
+    const n = currentPlayers.length;
+    const i = currentPlayers.indexOf(from);
+    for (let k = 1; k <= n; k++) {
+        const p = currentPlayers[(i + k) % n];
+        if (allowed.includes(p)) return p;
+    }
+    return null;
+}
+
+// Rywale licytanta w kolejności po nim – dostają oddawane karty (gra 3–4 osobowa)
+function giveTargets(bidder) {
+    const others = roundPlayers().filter((p) => p !== bidder);
+    const out = [];
+    let cur = bidder;
+    while (out.length < others.length) {
+        cur = nextPlayer(cur, others);
+        out.push(cur);
+    }
+    return out;
+}
+
+// Licytacja zapisywana w tricks_history jako wpisy {type: "bid" | "pass"}; lewy mają pole cards
+const trickEntries = (state) => ((state && state.tricks_history) || []).filter((t) => Array.isArray(t.cards));
+const passedPlayers = (state) =>
+    ((state && state.tricks_history) || []).filter((t) => t.type === "pass").map((t) => t.player);
+
+// Punkty rozdającego przy 4 graczach: meldunek w musiku + 50 za każdego asa
+function dealerMusikBonus(musik) {
+    let pts = 0;
+    musik.forEach((c) => {
+        const [val, suit] = c.split("_");
+        if (val === "A") pts += 50;
+        if (val === "K" && musik.includes(`Q_${suit}`)) pts += MELD_VALUES[suit];
+    });
+    return pts;
+}
+
 function calculateNextShuffler(players, rounds) {
     if (rounds.length === 0) return players[0];
     return players[rounds.length % players.length];
@@ -237,7 +297,13 @@ async function renderSetupOrWaitingScreen(game) {
         tableArea.innerHTML = `
             <div class="board-status-message">
                 <h3>Jesteś Rozdającym!</h3>
-                <p>Kliknij przycisk poniżej, aby potasować talię i rozdać karty dla Ciebie, rywala oraz dwóch musików.</p>
+                <p>Kliknij przycisk poniżej, aby potasować talię i rozdać karty ${
+                    currentPlayers.length === 2
+                        ? "dla Ciebie, rywala oraz dwóch musików"
+                        : currentPlayers.length === 3
+                          ? "wszystkim graczom (po 7) i 3 karty do musika"
+                          : "trzem graczom (po 7) i 3 karty do musika. W tym rozdaniu pauzujesz i dostajesz punkty z musika (meldunek + 50 za asa)"
+                }.</p>
                 <button class="btn-primary" onclick="dealCardsAndStart()" style="width: 100%; height: 50px; font-size: 16px; margin-top: 15px;">
                     🎴 Rozdaj karty
                 </button>
@@ -269,35 +335,39 @@ async function dealCardsAndStart() {
         [deck[i], deck[j]] = [deck[j], deck[i]];
     }
 
-    const hand1 = deck.slice(0, 10);
-    const hand2 = deck.slice(10, 20);
-    const musik1 = deck.slice(20, 22);
-    const musik2 = deck.slice(22, 24);
+    const dealer = nextShuffler;
+    const inRound = playersInRound(dealer);
+    const perHand = currentPlayers.length === 2 ? 10 : 7;
 
-    const p1 = currentPlayers[0];
-    const p2 = currentPlayers[1];
+    const hands = {};
+    const tricksPoints = {};
+    currentPlayers.forEach((p) => {
+        hands[p] = [];
+        tricksPoints[p] = 0;
+    });
+    inRound.forEach((p, i) => (hands[p] = deck.slice(i * perHand, (i + 1) * perHand)));
+    const rest = deck.slice(inRound.length * perHand); // 4 karty (2 graczy) albo 3 karty (3–4 graczy)
+    const musiks = currentPlayers.length === 2 ? [rest.slice(0, 2), rest.slice(2, 4)] : [rest];
 
+    // 4 graczy: rozdający od razu dostaje punkty z musika
+    if (currentPlayers.length === 4) tricksPoints[dealer] = dealerMusikBonus(rest);
+
+    // Gracz na musiku ma obowiązkowe 100, licytację zaczyna następny gracz
     const initialActiveState = {
         game_id: parseInt(gameId),
         phase: "bidding",
-        dealer: nextShuffler,
+        dealer,
         musik_player: nextMusik,
         current_bid: 100,
         bid_winner: nextMusik,
-        turn_player: nextShuffler,
-        hands: {
-            [p1]: hand1,
-            [p2]: hand2,
-        },
-        musiks: [musik1, musik2],
+        turn_player: nextPlayer(nextMusik, inRound),
+        hands,
+        musiks,
         table_cards: [],
         trump_suit: null,
-        tricks_points: {
-            [p1]: 0,
-            [p2]: 0,
-        },
+        tricks_points: tricksPoints,
         discarded_cards: [],
-        tricks_history: [],
+        tricks_history: [{ type: "bid", player: nextMusik, value: 100 }],
     };
 
     try {
@@ -335,28 +405,44 @@ function renderGamePlay() {
     // Zabezpieczenie przed wiszącymi kartami na koniec rundy
     const tableCards =
         activeState.phase === "round_end" ? [] : activeState.table_cards || [];
-    const isTrickComplete = tableCards.length === 2;
-
-    const opponentName = currentPlayers.find((p) => p !== viewerName);
-    const oppHand = activeState.hands[opponentName] || [];
-
+    const inRound = roundPlayers();
+    const isTrickComplete = tableCards.length === inRound.length;
     const myHandRaw = activeState.hands[viewerName] || [];
 
     // --- AKTUALIZACJA PUNKTACJI W ROZDANIU I GRZE NA ŻYWO (GÓRA I DÓŁ EKRANU) ---
-    const oppRoundPoints = activeState.tricks_points
-        ? activeState.tricks_points[opponentName] || 0
-        : 0;
-    const myRoundPoints = activeState.tricks_points
-        ? activeState.tricks_points[viewerName] || 0
-        : 0;
-    const oppTotalPoints = totals[opponentName] || 0;
+    const roundPts = (p) => (activeState.tricks_points ? activeState.tricks_points[p] || 0 : 0);
+    const myRoundPoints = roundPts(viewerName);
     const myTotalPoints = totals[viewerName] || 0;
+    const opponents = currentPlayers.filter((p) => p !== viewerName);
 
-    opponentLabel.innerText = `${opponentName}: ${oppHand.length} kart | Wynik: ${oppTotalPoints} pkt (+${oppRoundPoints} w rozdaniu)`;
+    if (opponents.length === 1) {
+        const opponentName = opponents[0];
+        const oppHand = activeState.hands[opponentName] || [];
+        opponentLabel.innerText = `${opponentName}: ${oppHand.length} kart | Wynik: ${totals[opponentName] || 0} pkt (+${roundPts(opponentName)} w rozdaniu)`;
+    } else {
+        // 3–4 graczy: wiersz dla każdego rywala, kolejność jak przy stole (od gracza po mnie)
+        const ordered = [];
+        let cur = viewerName;
+        while (ordered.length < opponents.length) {
+            cur = nextPlayer(cur, opponents);
+            ordered.push(cur);
+        }
+        opponentLabel.innerHTML = ordered
+            .map((p) => {
+                const sitsOut = !inRound.includes(p);
+                const turn = p === activeState.turn_player && !sitsOut ? "▶ " : "";
+                const info = sitsOut
+                    ? `pauzuje · ${totals[p] || 0} pkt (+${roundPts(p)} z musika)`
+                    : `${(activeState.hands[p] || []).length} kart · ${totals[p] || 0} pkt (+${roundPts(p)})`;
+                return `<span class="opp-row${turn ? " is-turn" : ""}">${turn}<b>${escH(p)}</b>${p === activeState.dealer ? " 🃏" : ""}: ${info}</span>`;
+            })
+            .join("");
+    }
 
     // Zmieniono na innerHTML, aby obsłużyć link do wylogowania
+    const sitOutNote = inRound.includes(viewerName) ? "" : " · pauzujesz (rozdajesz)";
     document.getElementById("my-profile-label").innerHTML = `
-        Ty (<strong>${viewerName}</strong>) | Wynik: <strong>${myTotalPoints}</strong> pkt (+${myRoundPoints} w rozdaniu)
+        Ty (<strong>${escH(viewerName)}</strong>) | Wynik: <strong>${myTotalPoints}</strong> pkt (+${myRoundPoints} w rozdaniu)${sitOutNote}
         <a href="#" onclick="logoutProfile()" style="color: #ff9999; margin-left: 12px; text-decoration: underline; font-size: 11px; font-weight: bold; display: none;">Zmień profil 👤</a>
     `;
 
@@ -531,25 +617,48 @@ function renderGamePlay() {
             // Puste pole zamiast pasa (by zachować układ 4 kolumn)
             gridButtonsHtml += `<button class="bidding-btn" disabled style="background-color:#f5f5f5; grid-column: span 2;"></button>`;
 
+            // 3–4 graczy: zaznaczone karty trafiają do rywali w kolejności po licytancie
+            let giveHtml = "";
+            if (isMultiGame()) {
+                const targets = giveTargets(viewerName);
+                giveHtml = `<div class="give-slots">${targets
+                    .map((t, i) => {
+                        const c = selectedDiscards[i];
+                        const label = c ? `${c.split("_")[0]}${SUIT_SYMBOLS[c.split("_")[1]]}` : "–";
+                        const red = c && (c.endsWith("_H") || c.endsWith("_D"));
+                        return `<div class="give-slot"><small>Dla ${escH(t)}</small><b style="color:${red ? "#d93025" : "#2b1d22"}">${label}</b></div>`;
+                    })
+                    .join("")}${
+                    selectedCount === 2
+                        ? `<button type="button" class="give-swap" onclick="swapGiveCards()" aria-label="Zamień karty">⇄</button>`
+                        : ""
+                }</div>`;
+            }
+
             tableArea.innerHTML = `
                 <div class="board-status-message" style="width: 100%; max-width: 340px; padding: 15px;">
-                    <h3>Zadeklaruj grę i odrzuć karty</h3>
-                    <p style="font-size:12px; margin:0 0 10px 0;">Zaznaczono kart: <strong style="color: #d93025;">${selectedCount} / 2</strong></p>
+                    <h3>${isMultiGame() ? "Zadeklaruj grę i oddaj karty" : "Zadeklaruj grę i odrzuć karty"}</h3>
+                    <p style="font-size:12px; margin:0 0 10px 0;">${
+                        isMultiGame() ? "Wybierz z ręki po 1 karcie dla każdego rywala" : "Zaznaczono kart"
+                    }: <strong style="color: #d93025;">${selectedCount} / 2</strong></p>
+                    ${giveHtml}
                     <p style="font-size:11px; margin:0 0 10px 0; color:#666;">Wybierz ostateczny kontrakt (Twój limit: <strong>${maxAllowedBid}</strong>):</p>
                     
                     <!-- SIATKA OSTATECZNEJ DEKLARACJI -->
                     <div class="bidding-grid">${gridButtonsHtml}</div>
 
                     <button class="btn-primary" ${!canDiscard ? "disabled" : ""} onclick="submitDiscards()" style="width: 100%; height: 44px; margin-top: 15px;">
-                        Odrzuć i graj za ${chosenFinalBid}
+                        ${isMultiGame() ? "Oddaj" : "Odrzuć"} i graj za ${chosenFinalBid}
                     </button>
                 </div>
             `;
         } else {
             tableArea.innerHTML = `
                 <div class="board-status-message">
-                    <h3>Faza odrzucania</h3>
-                    <p>Gracz <strong>${activeState.bid_winner}</strong> odrzuca teraz 2 niepotrzebne karty.</p>
+                    <h3>${isMultiGame() ? "Oddawanie kart" : "Faza odrzucania"}</h3>
+                    <p>Gracz <strong>${escH(activeState.bid_winner)}</strong> ${
+                        isMultiGame() ? "deklaruje grę i oddaje po 1 karcie każdemu rywalowi." : "odrzuca teraz 2 niepotrzebne karty."
+                    }</p>
                     <p style="font-size: 12px; color: #666;">Czekaj na rozpoczęcie właściwej rozgrywki...</p>
                 </div>
             `;
@@ -620,39 +729,19 @@ function renderGamePlay() {
         const bidWinner = activeState.bid_winner;
         const bidAmount = activeState.current_bid || 0;
 
-        let finalScores = {};
+        const { scores: finalScores, raw, blocked } = computeFinalScores();
         let summaryHtml = "";
 
         currentPlayers.forEach((p) => {
-            const rawPoints = activeState.tricks_points[p] || 0;
-            let finalPoints = customRound(rawPoints);
-
-            // ZASADA 800 PKT: Sprawdzamy stan punktów PRZED tym rozdaniem
-            const previousTotal = totals[p] || 0;
-            const isBlockedBy800 = previousTotal >= 800 && p !== bidWinner;
-
-            if (p === bidWinner) {
-                // Jeśli ugrał mniej niż deklarował (porównujemy surowe punkty przed zaokrągleniem!)
-                if (rawPoints < bidAmount) {
-                    finalPoints = -bidAmount;
-                } else {
-                    finalPoints = bidAmount;
-                }
-            } else if (isBlockedBy800) {
-                // Jeśli obrońca ma >= 800 punktów, nie może zdobyć punktów na cudzym rozdaniu
-                if (finalPoints > 0) {
-                    finalPoints = 0;
-                }
-            }
-
-            finalScores[p] = finalPoints;
-
-            // Tworzymy jasną etykietę informującą o blokadzie 800 pkt
-            const blockLabel = isBlockedBy800 && rawPoints > 0 ? ", > 800" : "";
+            const rawPoints = raw[p];
+            const finalPoints = finalScores[p];
+            // Jasna etykieta: blokada 800 pkt, rozdający przy 4 graczach
+            const blockLabel = blocked[p] && rawPoints > 0 ? ", > 800" : "";
+            const what = roundPlayers().includes(p) ? "ugrane" : "rozdaje, z musika";
 
             summaryHtml += `
                 <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 16px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
-                    <span><strong>${p}</strong> (ugrane: ${rawPoints}${blockLabel}):</span>
+                    <span><strong>${escH(p)}</strong> (${what}: ${rawPoints}${blockLabel}):</span>
                     <span style="font-weight: bold; color: ${finalPoints >= 0 ? "#1e8e3e" : "#d93025"}">
                         ${finalPoints >= 0 ? "+" : ""}${finalPoints} pkt
                     </span>
@@ -660,40 +749,28 @@ function renderGamePlay() {
             `;
         });
 
-        // --- NOWE: OBLICZANIE PUNKTÓW I ODZYSKANIE 4 KART ZE STOŁU ---
-        const discarded = activeState.discarded_cards || []; // 2 odrzucone karty
-        const unchosenMusik =
-            activeState.musiks && activeState.musiks[0]
-                ? activeState.musiks[0]
-                : []; // 2 karty z zamkniętego musika
-        const extraCards = [...discarded, ...unchosenMusik];
+        // 2 graczy: 4 karty (odrzut + niewybrany musik) dla zwycięzcy ostatniej lewy
+        const extraCards = leftoverCards();
+        if (extraCards.length) {
+            const extraPoints = cardsValue(extraCards);
+            // Zwycięzcą ostatniej lewy jest ten, na kim "utknęła" tura ruchu na końcu
+            const lastTrickWinner = activeState.turn_player;
+            const extraCardsHtml = extraCards.map((c) => renderCardHTML(c)).join("");
 
-        let extraPoints = 0;
-        const VALUES = { A: 11, 10: 10, K: 4, Q: 3, J: 2, 9: 0 };
-        extraCards.forEach((c) => {
-            const val = c.split("_")[0];
-            extraPoints += VALUES[val] || 0;
-        });
-
-        // Zwycięzcą ostatniej lewy jest ten, na kim "utknęła" tura ruchu na końcu
-        const lastTrickWinner = activeState.turn_player;
-
-        // Renderujemy 4 karty na dole podsumowania (skalujemy je do 0.8, by były kompaktowe na telefonie)
-        let extraCardsHtml = extraCards.map((c) => renderCardHTML(c)).join("");
-
-        summaryHtml += `
+            summaryHtml += `
             <div style="margin-top: 15px; border-top: 2px dashed #ddd; padding-top: 15px; text-align: center;">
                 <p style="margin: 0; font-size: 13px; color: #555;">
-                    Ostatnią lewę zgarnął: <strong style="color: #1a472a;">${lastTrickWinner}</strong> (+${extraPoints} pkt)
+                    Ostatnią lewę zgarnął: <strong style="color: #1a472a;">${escH(lastTrickWinner)}</strong> (+${extraPoints} pkt)
                 </p>
                 <p style="margin: 5px 0 10px 0; font-size: 11px; color: #888;">
                     Karty z musika i odrzutów:
                 </p>
                 <div class="table-scroll" style="display: flex; gap: 5px; justify-content: center; transform: scale(0.85); height: 85px; margin-bottom: 5px; overflow: hidden;">
-                    ${extraCardsHtml || '<span style="color:#aaa; font-style:italic;">brak kart</span>'}
+                    ${extraCardsHtml}
                 </div>
             </div>
         `;
+        }
 
         // SPRAWDZAMY CZY ZALOGOWANY GRACZ TO ZWYCIĘZCA LICYTACJI
         const isBidWinner = viewerName === bidWinner;
@@ -773,31 +850,36 @@ async function submitDiscards() {
     let myHand = activeState.hands[viewerName];
 
     // Walidacja wybranej z siatki ostatecznej deklaracji (wykorzystujemy globalne chosenFinalBid)
-    const maxAllowedBid = calculateMaxAllowedBid(myHand); // Liczymy limit na 12 kartach z musikiem!
+    const maxAllowedBid = calculateMaxAllowedBid(myHand); // Liczymy limit z kartami z musika!
 
     if (chosenFinalBid < activeState.current_bid) {
-        alert(
-            `Nie możesz zadeklarować mniej niż stawka licytacji (${activeState.current_bid})!`,
-        );
+        alert(`Nie możesz zadeklarować mniej niż stawka licytacji (${activeState.current_bid})!`);
         return;
     }
     if (chosenFinalBid > maxAllowedBid) {
-        alert(
-            `Niedozwolona deklaracja! Twój limit z meldunków w ręce to ${maxAllowedBid}.`,
-        );
+        alert(`Niedozwolona deklaracja! Twój limit z meldunków w ręce to ${maxAllowedBid}.`);
         return;
     }
 
-    const newHand = myHand.filter((c) => !selectedDiscards.includes(c));
+    const newHands = {
+        ...activeState.hands,
+        [viewerName]: myHand.filter((c) => !selectedDiscards.includes(c)),
+    };
+    let discarded = selectedDiscards;
+
+    // 3–4 graczy: karty nie są odrzucane, tylko trafiają do rywali (po jednej)
+    if (isMultiGame()) {
+        giveTargets(viewerName).forEach((t, i) => {
+            newHands[t] = [...(newHands[t] || []), selectedDiscards[i]];
+        });
+        discarded = [];
+    }
 
     const updatedState = {
         phase: "playing",
         turn_player: activeState.bid_winner,
-        hands: {
-            ...activeState.hands,
-            [viewerName]: newHand,
-        },
-        discarded_cards: selectedDiscards,
+        hands: newHands,
+        discarded_cards: discarded,
         current_bid: chosenFinalBid,
     };
 
@@ -805,6 +887,13 @@ async function submitDiscards() {
     chosenFinalBid = 100; // Resetujemy do domyślnej wartości dla kolejnej rundy
 
     await patchActiveState(updatedState);
+}
+
+window.swapGiveCards = swapGiveCards;
+// Zamiana, który rywal dostaje którą kartę
+function swapGiveCards() {
+    if (selectedDiscards.length === 2) selectedDiscards.reverse();
+    renderGamePlay();
 }
 
 /**
@@ -848,12 +937,14 @@ async function addMusikToHand() {
  * WYSYŁANIE PODBICIA LICYTACJI
  */
 async function submitCustomBid(bidValue) {
-    const opponentName = currentPlayers.find((p) => p !== viewerName);
+    if (activeState.phase !== "bidding" || viewerName !== activeState.turn_player) return;
+    const stillIn = roundPlayers().filter((p) => !passedPlayers(activeState).includes(p));
 
     const updatedState = {
         current_bid: bidValue,
         bid_winner: viewerName,
-        turn_player: opponentName,
+        turn_player: nextPlayer(viewerName, stillIn),
+        tricks_history: [...(activeState.tricks_history || []), { type: "bid", player: viewerName, value: bidValue }],
     };
 
     await patchActiveState(updatedState);
@@ -871,18 +962,14 @@ async function submitBiddingBomb() {
         return;
     }
 
-    const opponentName = currentPlayers.find((p) => p !== viewerName);
-
+    // Bomba: nikt nie dostaje punktów (także rozdający przy 4 graczach)
     const newRound = {
         game_id: parseInt(gameId),
         round_number: currentRoundsCount + 1,
         shuffler: activeState.dealer,
         bid_winner: null,
         bid_amount: null,
-        scores: {
-            [viewerName]: "BOMBA",
-            [opponentName]: 0,
-        },
+        scores: Object.fromEntries(currentPlayers.map((p) => [p, p === viewerName ? "BOMBA" : 0])),
     };
 
     try {
@@ -923,10 +1010,29 @@ async function submitBiddingBomb() {
  * PASOWANIE LICYTACJI
  */
 async function submitPass() {
-    const updatedState = {
-        phase: "musik_choice",
-        turn_player: activeState.bid_winner,
-    };
+    if (activeState.phase !== "bidding" || viewerName !== activeState.turn_player) return;
+    if (viewerName === activeState.bid_winner) return; // najwyższa oferta nie może spasować
+
+    const history = [...(activeState.tricks_history || []), { type: "pass", player: viewerName }];
+    const stillIn = roundPlayers().filter((p) => !passedPlayers({ tricks_history: history }).includes(p));
+
+    let updatedState;
+    if (stillIn.length > 1) {
+        // Licytacja trwa – kolejny gracz, który jeszcze nie spasował
+        updatedState = { turn_player: nextPlayer(viewerName, stillIn), tricks_history: history };
+    } else if (!isMultiGame()) {
+        // 2 graczy: wybór jednego z dwóch musików
+        updatedState = { phase: "musik_choice", turn_player: activeState.bid_winner, tricks_history: history };
+    } else {
+        // 3–4 graczy: jeden musik – od razu go odkrywamy licytantowi
+        updatedState = {
+            phase: "musik_reveal",
+            turn_player: activeState.bid_winner,
+            discarded_cards: (activeState.musiks && activeState.musiks[0]) || [],
+            musiks: [],
+            tricks_history: history,
+        };
+    }
 
     await patchActiveState(updatedState);
 }
@@ -1065,57 +1171,38 @@ async function playCard(cardCode) {
 
     const myHand = activeState.hands[viewerName] || [];
     const tableCards = activeState.table_cards || [];
+    const inRound = roundPlayers();
 
     // 1. Walidacja Tysiąca (dokładanie do koloru/kozera)
-    const isPlayable = isCardPlayable(
-        cardCode,
-        myHand,
-        tableCards,
-        activeState.trump_suit,
-    );
-    if (!isPlayable) {
+    if (!isCardPlayable(cardCode, myHand, tableCards, activeState.trump_suit)) {
         alert("Niedozwolony ruch!");
         return;
     }
 
-    // 2. Usuwamy kartę z ręki gracza
+    // 2. Usuwamy kartę z ręki gracza i kładziemy ją na stół
     const newHand = myHand.filter((c) => c !== cardCode);
-
-    // 3. Dodajemy kartę na stół
-    const newTableCards = [
-        ...tableCards,
-        { player: viewerName, card: cardCode },
-    ];
-    const isTrickComplete = newTableCards.length === 2;
-    const opponentName = currentPlayers.find((p) => p !== viewerName);
+    const newTableCards = [...tableCards, { player: viewerName, card: cardCode }];
+    const isTrickComplete = newTableCards.length === inRound.length;
 
     // --- AUTOMATYCZNE WYKRYWANIE MELDUNKU (MARRIAGE) ---
     let newTrumpSuit = activeState.trump_suit;
-    let currentTricksPoints = activeState.tricks_points || {};
+    const currentTricksPoints = { ...(activeState.tricks_points || {}) };
     if (!currentTricksPoints[viewerName]) currentTricksPoints[viewerName] = 0;
 
     if (tableCards.length === 0) {
         const [val, suit] = cardCode.split("_");
         if (val === "K" || val === "Q") {
-            const partnerVal = val === "K" ? "Q" : "K";
-            const partnerCard = `${partnerVal}_${suit}`;
+            const partnerCard = `${val === "K" ? "Q" : "K"}_${suit}`;
             if (newHand.includes(partnerCard)) {
-                const MELD_VALUES = { H: 100, D: 80, C: 60, S: 40 };
-                const meldPoints = MELD_VALUES[suit] || 0;
-
                 newTrumpSuit = suit;
-                currentTricksPoints[viewerName] += meldPoints; // Punkty dopisujemy od razu na żywo!
-
-                console.log(
-                    `Zgłoszono meldunek w kolorze ${suit}! Dodano +${meldPoints} pkt.`,
-                );
+                currentTricksPoints[viewerName] += MELD_VALUES[suit] || 0; // Punkty dopisujemy od razu na żywo!
             }
         }
     }
 
     const updatedState = {
         table_cards: newTableCards,
-        turn_player: isTrickComplete ? "" : opponentName,
+        turn_player: isTrickComplete ? "" : nextPlayer(viewerName, inRound),
         hands: {
             ...activeState.hands,
             [viewerName]: newHand,
@@ -1128,137 +1215,105 @@ async function playCard(cardCode) {
 }
 
 /**
- * Walidacja dorzucania kart w Tysiącu:
- * 1. Musisz dokładać do koloru pierwszej karty w lewie (jeśli masz).
+ * Walidacja dorzucania kart w Tysiącu (2–3 karty w lewie):
+ * 1. Musisz dokładać do koloru pierwszej karty w lewie (jeśli masz) i przebić
+ *    najwyższą kartę tego koloru na stole, jeśli możesz (chyba że lewę już przebito kozerem).
  * 2. Jeśli nie masz koloru, musisz rzucić kozera (jeśli jest i go masz).
  * 3. Jeśli nie masz ani koloru, ani kozera -> możesz rzucić cokolwiek.
  */
 function isCardPlayable(cardCode, hand, tableCards, trumpSuit) {
     if (tableCards.length === 0) return true; // Pierwszy gracz rzuca cokolwiek
 
-    const firstCard = tableCards[0].card;
-    const firstSuit = firstCard.split("_")[1];
-    const firstVal = firstCard.split("_")[0];
+    const leadSuit = tableCards[0].card.split("_")[1];
     const [myVal, mySuit] = cardCode.split("_");
-
-    const STRENGTH = { A: 5, 10: 4, K: 3, Q: 2, J: 1, 9: 0 };
-
-    const mySuitCards = hand.filter((c) => c.split("_")[1] === firstSuit);
+    const mySuitCards = hand.filter((c) => c.split("_")[1] === leadSuit);
 
     if (mySuitCards.length > 0) {
-        // Obowiązek dorzucenia do koloru! (Jeśli rzucasz inny kolor -> błąd)
-        if (mySuit !== firstSuit) return false;
+        // Obowiązek dorzucenia do koloru!
+        if (mySuit !== leadSuit) return false;
 
-        // Obowiązek PRZEBIJANIA wewnątrz koloru:
-        // Sprawdzamy, czy mamy na ręce jakąkolwiek kartę w tym kolorze, która jest silniejsza od leżącej na stole
-        const canBeatInSuit = mySuitCards.some(
-            (c) => STRENGTH[c.split("_")[0]] > STRENGTH[firstVal],
+        // Lewę przebito już kozerem – karta w kolorze i tak jej nie przejmie, więc bez obowiązku przebijania
+        const trumpedOver =
+            trumpSuit && leadSuit !== trumpSuit && tableCards.some((tc) => tc.card.split("_")[1] === trumpSuit);
+        if (trumpedOver) return true;
+
+        // Obowiązek PRZEBIJANIA najwyższej karty koloru leżącej na stole
+        const highest = Math.max(
+            ...tableCards.filter((tc) => tc.card.split("_")[1] === leadSuit).map((tc) => CARD_STRENGTH[tc.card.split("_")[0]]),
         );
-
-        if (canBeatInSuit) {
-            // Jeśli możemy przebić, to rzucana karta MUSI być silniejsza od leżącej na stole
-            return STRENGTH[myVal] > STRENGTH[firstVal];
-        }
-
-        return true; // Brak silniejszej karty w kolorze -> wolny ruch w obrębie tego koloru
+        const canBeat = mySuitCards.some((c) => CARD_STRENGTH[c.split("_")[0]] > highest);
+        return canBeat ? CARD_STRENGTH[myVal] > highest : true;
     }
 
-    // 2. Brak koloru pierwszej karty -> sprawdzamy obowiązek KOZERA
-    if (trumpSuit) {
-        const myTrumpCards = hand.filter((c) => c.split("_")[1] === trumpSuit);
-
-        if (myTrumpCards.length > 0) {
-            // Mamy kozera, więc musimy go dorzucić!
-            return mySuit === trumpSuit;
-        }
+    // Brak koloru pierwszej karty -> obowiązek KOZERA
+    if (trumpSuit && hand.some((c) => c.split("_")[1] === trumpSuit)) {
+        return mySuit === trumpSuit;
     }
 
     return true; // Brak koloru i kozery -> wolny ruch (rzucamy cokolwiek)
 }
 
 /**
- * Oblicza kto wygrał lewę i ile punktów jest warta
+ * Oblicza kto wygrał lewę (2 lub 3 karty) i ile punktów jest warta
  */
 function evaluateTrick(tableCards, trumpSuit) {
-    const card1 = tableCards[0];
-    const card2 = tableCards[1];
-
-    const [val1, suit1] = card1.card.split("_");
-    const [val2, suit2] = card2.card.split("_");
-
-    const STRENGTH = { A: 5, 10: 4, K: 3, Q: 2, J: 1, 9: 0 };
-    const VALUES = { A: 11, 10: 10, K: 4, Q: 3, J: 2, 9: 0 };
-
-    let winner = card1.player; // Domyślnie wygrywa pierwszy rzucający
-
-    if (trumpSuit) {
-        if (suit2 === trumpSuit && suit1 !== trumpSuit) {
-            winner = card2.player; // Przebicie kozerem
-        } else if (suit1 === trumpSuit && suit2 === trumpSuit) {
-            if (STRENGTH[val2] > STRENGTH[val1]) winner = card2.player; // Obaj rzucili kozera - wygrywa silniejszy
-        } else if (suit1 !== trumpSuit && suit2 !== trumpSuit) {
-            if (suit2 === suit1 && STRENGTH[val2] > STRENGTH[val1])
-                winner = card2.player; // Normalna walka w kolorze
-        }
-    } else {
-        if (suit2 === suit1 && STRENGTH[val2] > STRENGTH[val1]) {
-            winner = card2.player; // Walka bez kozera
-        }
-    }
-
-    const pts = VALUES[val1] + VALUES[val2];
-    return { winner, pts };
-}
-
-/**
- * Zwycięzca lewy zabiera karty, dopisuje sobie punkty i zaczyna kolejną turę
- */
-async function collectTrick() {
-    const tableCards = activeState.table_cards || [];
-    if (tableCards.length !== 2) return;
-
-    const trickResult = evaluateTrick(tableCards, activeState.trump_suit);
-    const winner = trickResult.winner;
-
-    // Pobieramy aktualne punkty z lew i dodajemy nowe
-    let currentTricksPoints = activeState.tricks_points || {};
-    if (!currentTricksPoints[winner]) currentTricksPoints[winner] = 0;
-
-    // Sprawdzamy czy to była ostatnia lewa (gracze nie mają już kart w rękach)
-    const opponentName = currentPlayers.find((p) => p !== winner);
-    const myHandCount = (activeState.hands[winner] || []).length;
-    const oppHandCount = (activeState.hands[opponentName] || []).length;
-
-    const isRoundOver = myHandCount === 0 && oppHandCount === 0;
-
-    // ZASADA OSTATNIEJ LEWY: Zgarnianie punktów z 4 odrzuconych kart
-    let extraPoints = 0;
-    if (isRoundOver) {
-        const discarded = activeState.discarded_cards || []; // 2 odrzucone karty licytanta
-        const unchosenMusik =
-            activeState.musiks && activeState.musiks[0]
-                ? activeState.musiks[0]
-                : []; // 2 karty z zamkniętego musika
-        const allExtraCards = [...discarded, ...unchosenMusik];
-
-        const VALUES = { A: 11, 10: 10, K: 4, Q: 3, J: 2, 9: 0 };
-        allExtraCards.forEach((c) => {
-            const val = c.split("_")[0];
-            extraPoints += VALUES[val] || 0;
-        });
-    }
-
-    // Dodajemy punkty z lewy oraz punkty ekstra z ostatniego rozdania
-    currentTricksPoints[winner] += trickResult.pts + extraPoints;
-
-    const updatedState = {
-        table_cards: [], // Czyścimy stół
-        turn_player: winner, // Zwycięzca zaczyna kolejną lewę
-        tricks_points: currentTricksPoints, // Zapisujemy punkty
-        phase: isRoundOver ? "round_end" : "playing", // Przechodzimy do podsumowania na koniec
+    const leadSuit = tableCards[0].card.split("_")[1];
+    const rank = (tc) => {
+        const [val, suit] = tc.card.split("_");
+        if (trumpSuit && suit === trumpSuit) return 100 + CARD_STRENGTH[val]; // kozer bije wszystko
+        if (suit === leadSuit) return CARD_STRENGTH[val];
+        return -1; // inny kolor nie bierze lewy
     };
 
-    await patchActiveState(updatedState);
+    let best = tableCards[0];
+    tableCards.forEach((tc) => {
+        if (rank(tc) > rank(best)) best = tc;
+    });
+
+    const pts = tableCards.reduce((sum, tc) => sum + CARD_VALUES[tc.card.split("_")[0]], 0);
+    return { winner: best.player, pts };
+}
+
+// Wartość punktowa kart
+function cardsValue(cards) {
+    return cards.reduce((sum, c) => sum + (CARD_VALUES[c.split("_")[0]] || 0), 0);
+}
+
+// 2 graczy: 2 odrzucone karty + niewybrany musik idą do zwycięzcy ostatniej lewy
+function leftoverCards() {
+    if (isMultiGame()) return [];
+    const discarded = activeState.discarded_cards || [];
+    const unchosenMusik = activeState.musiks && activeState.musiks[0] ? activeState.musiks[0] : [];
+    return [...discarded, ...unchosenMusik];
+}
+
+// Wynik rozdania dla każdego gracza (licytant: ±kontrakt; reszta: zaokrąglone, blokada od 800 pkt;
+// przy 4 graczach rozdający ma w tricks_points swoje punkty z musika)
+function computeFinalScores() {
+    const bidWinner = activeState.bid_winner;
+    const bidAmount = activeState.current_bid || 0;
+    const scores = {};
+    const raw = {};
+    const blocked = {};
+
+    currentPlayers.forEach((p) => {
+        const rawPoints = activeState.tricks_points[p] || 0;
+        let finalPoints = customRound(rawPoints);
+        // ZASADA 800 PKT: stan punktów PRZED tym rozdaniem
+        const isBlockedBy800 = (totals[p] || 0) >= 800 && p !== bidWinner;
+
+        if (p === bidWinner) {
+            // Porównujemy surowe punkty przed zaokrągleniem!
+            finalPoints = rawPoints < bidAmount ? -bidAmount : bidAmount;
+        } else if (isBlockedBy800 && finalPoints > 0) {
+            finalPoints = 0;
+        }
+
+        scores[p] = finalPoints;
+        raw[p] = rawPoints;
+        blocked[p] = isBlockedBy800;
+    });
+    return { scores, raw, blocked };
 }
 
 window.submitRoundEndToDatabase = submitRoundEndToDatabase; // Wystawienie do onclick
@@ -1275,28 +1330,7 @@ async function submitRoundEndToDatabase() {
 
     const bidWinner = activeState.bid_winner;
     const bidAmount = activeState.current_bid || 0;
-
-    let finalScores = {};
-    currentPlayers.forEach((p) => {
-        const rawPoints = activeState.tricks_points[p] || 0;
-        let finalPoints = customRound(rawPoints);
-
-        const previousTotal = totals[p] || 0;
-        const isBlockedBy800 = previousTotal >= 800 && p !== bidWinner;
-
-        if (p === bidWinner) {
-            if (rawPoints < bidAmount) {
-                finalPoints = -bidAmount;
-            } else {
-                finalPoints = bidAmount;
-            }
-        } else if (isBlockedBy800) {
-            if (finalPoints > 0) {
-                finalPoints = 0; // Blokada 800
-            }
-        }
-        finalScores[p] = finalPoints;
-    });
+    const finalScores = computeFinalScores().scores;
 
     const newRound = {
         game_id: parseInt(gameId),
@@ -1388,54 +1422,36 @@ function renderLocalTrickComplete(newTableCards) {
  */
 async function autoCollectTrick() {
     const tableCards = activeState.table_cards || [];
-    if (tableCards.length !== 2) return;
+    const inRound = roundPlayers();
+    if (tableCards.length !== inRound.length) return;
 
     const trickResult = evaluateTrick(tableCards, activeState.trump_suit);
     const winner = trickResult.winner;
 
-    let currentTricksPoints = activeState.tricks_points || {};
+    const currentTricksPoints = { ...(activeState.tricks_points || {}) };
     if (!currentTricksPoints[winner]) currentTricksPoints[winner] = 0;
 
-    // Sprawdzamy czy to była ostatnia lewa (gracze nie mają już kart w rękach)
-    const opponentName = currentPlayers.find((p) => p !== winner);
-    const myHandCount = (activeState.hands[winner] || []).length;
-    const oppHandCount = (activeState.hands[opponentName] || []).length;
+    // Ostatnia lewa = nikt z grających nie ma już kart
+    const isRoundOver = inRound.every((p) => (activeState.hands[p] || []).length === 0);
 
-    const isRoundOver = myHandCount === 0 && oppHandCount === 0;
-
-    // ZASADA OSTATNIEJ LEWY: Zgarnianie punktów z 4 odrzuconych kart
-    let extraPoints = 0;
-    if (isRoundOver) {
-        const discarded = activeState.discarded_cards || [];
-        const unchosenMusik =
-            activeState.musiks && activeState.musiks[0]
-                ? activeState.musiks[0]
-                : [];
-        const allExtraCards = [...discarded, ...unchosenMusik];
-
-        const VALUES = { A: 11, 10: 10, K: 4, Q: 3, J: 2, 9: 0 };
-        allExtraCards.forEach((c) => {
-            const val = c.split("_")[0];
-            extraPoints += VALUES[val] || 0;
-        });
-    }
+    // ZASADA OSTATNIEJ LEWY (2 graczy): punkty z 4 odrzuconych kart
+    const extraPoints = isRoundOver ? cardsValue(leftoverCards()) : 0;
 
     const trickEntry = {
-        round_number: (activeState.tricks_history || []).length + 1,
-        cards: tableCards, // [ {player, card}, {player, card} ]
+        round_number: trickEntries(activeState).length + 1,
+        cards: tableCards, // [ {player, card}, ... ]
         winner: winner,
         pts: trickResult.pts,
     };
     const newHistory = [...(activeState.tricks_history || []), trickEntry];
 
-    // Dodanie punktów
     currentTricksPoints[winner] += trickResult.pts + extraPoints;
 
     const updatedState = {
         table_cards: [], // Czyścimy stół
         turn_player: winner, // Zwycięzca zaczyna kolejną lewę
-        tricks_points: currentTricksPoints, // Zapisujemy punkty
-        tricks_history: newHistory, // Zapisujemy nową historię lew!
+        tricks_points: currentTricksPoints,
+        tricks_history: newHistory,
         phase: isRoundOver ? "round_end" : "playing",
     };
 
@@ -1484,32 +1500,34 @@ function renderHistoryModalContent() {
     const logList = document.getElementById("trick-log-list");
     if (!logList || !activeState) return;
 
-    const history = activeState.tricks_history || [];
+    const all = activeState.tricks_history || [];
+    const tricks = trickEntries(activeState);
+    const bids = all.filter((t) => t.type === "bid" || t.type === "pass");
     let logHtml = "";
 
-    const getCardSymbol = (code) => {
+    const cardSpan = (code) => {
         const [val, suit] = code.split("_");
-        const suitSymbol = { H: "♥", D: "♦", C: "♣", S: "♠" }[suit];
-        return `${val}${suitSymbol}`;
+        const red = suit === "H" || suit === "D";
+        return `<span style="color: ${red ? "#d93025" : "#333"}; font-weight: bold;">${val}${SUIT_SYMBOLS[suit]}</span>`;
     };
 
-    history.forEach((t) => {
-        const c1 = t.cards[0];
-        const c2 = t.cards[1];
-        const displayCard1 = getCardSymbol(c1.card);
-        const displayCard2 = getCardSymbol(c2.card);
-
-        const isRed1 = c1.card.endsWith("_H") || c1.card.endsWith("_D");
-        const isRed2 = c2.card.endsWith("_H") || c2.card.endsWith("_D");
-
+    if (bids.length) {
         logHtml += `
-            <div style="padding: 8px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+            <div style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 13px;">
+                <strong>Licytacja:</strong> ${bids
+                    .map((b) => `${escH(b.player)} ${b.type === "pass" ? "pas" : `<b>${b.value}</b>`}`)
+                    .join(" · ")}
+            </div>`;
+    }
+
+    tricks.forEach((t) => {
+        logHtml += `
+            <div style="padding: 8px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
                 <span>
-                    <strong>${t.round_number}.</strong> 
-                    ${c1.player} (<span style="color: ${isRed1 ? "#d93025" : "#333"}; font-weight: bold;">${displayCard1}</span>) vs 
-                    ${c2.player} (<span style="color: ${isRed2 ? "#d93025" : "#333"}; font-weight: bold;">${displayCard2}</span>)
+                    <strong>${t.round_number}.</strong>
+                    ${t.cards.map((c) => `${escH(c.player)} (${cardSpan(c.card)})`).join(" · ")}
                 </span>
-                <span style="font-weight: bold; color: #1e8e3e; margin-left: 10px;">➔ ${t.winner} (+${t.pts})</span>
+                <span style="font-weight: bold; color: #1e8e3e; white-space: nowrap;">➔ ${escH(t.winner)} (+${t.pts})</span>
             </div>
         `;
     });

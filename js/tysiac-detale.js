@@ -32,7 +32,7 @@ async function refresh() {
 }
 
 const ongoing = () => game && game.status !== "finished";
-const canPlayLive = () => ongoing() && game.players.length === 2;
+const canPlayLive = () => ongoing() && game.players.length >= 2 && game.players.length <= 4;
 
 // ---------- render ----------
 function render() {
