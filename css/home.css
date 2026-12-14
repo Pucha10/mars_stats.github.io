@@ -193,3 +193,15 @@ body.home {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+/* nieparzysta liczba gier: ostatni kafelek na całą szerokość (układ 2-kolumnowy) */
+@media (min-width: 360px) and (max-width: 719px) {
+    .tiles:not(.tiles-small) .tile:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        min-height: 0;
+    }
+}
+@media (min-width: 720px) {
+    .tiles:not(.tiles-small) .tile:last-child:nth-child(3n + 1) {
+        grid-column: 2;
+    }
+}
