@@ -6,16 +6,20 @@ let A = null; // analiza gry
 let chart = null;
 let chartMode = "points";
 let outPlayer = "";
+let liveActive = false; // trwa rozdanie na żywo (remik_active_state) – tylko Remik, nie Rumikub
+const HAS_LIVE = GAME.gamesTable === "remik_games";
 
 if (!gameId) location.replace(GAME.listPage);
 
 async function load() {
-    const [g, r] = await Promise.all([
+    const [g, r, lv] = await Promise.all([
         sbFetchAll(`${GAME.gamesTable}?id=eq.${gameId}&select=id,game_number,players,status,winner,created_at`),
         sbFetchAll(`${GAME.roundsTable}?game_id=eq.${gameId}&select=id,game_id,round_number,shuffler,cards&order=round_number.asc`),
+        HAS_LIVE ? sbFetchAll(`remik_active_state?game_id=eq.${gameId}&select=game_id`).catch(() => []) : [],
     ]);
     game = g[0] || null;
     rounds = r;
+    liveActive = lv.length > 0;
 }
 
 async function refresh() {
@@ -46,10 +50,17 @@ function render() {
         `<span>${rounds.length} ${roundsWord(rounds.length)}</span>`,
         game.created_at ? `<span>${esc(dateLabel(game.created_at, true))}</span>` : "",
     ].join("");
-    $("#fab").hidden = !live();
+    // ręczny wpis blokujemy, gdy trwa rozdanie na żywo – inaczej numery rozdań by się rozjechały
+    $("#fab").hidden = !live() || liveActive;
+    const canPlayLive = HAS_LIVE && live() && game.players.length >= 2 && game.players.length <= 4;
+    const liveBtn = canPlayLive
+        ? `<a class="btn live-btn" href="remik_na_zywo.html?id=${gameId}">🎮 ${liveActive ? "Wróć do gry na żywo" : "Graj na żywo na telefonach"}</a>`
+        : "";
 
     const dealer = nextShuffler(game.players, rounds);
-    const banner = live()
+    const banner = live() && liveActive
+        ? `<div class="banner is-live-play"><span class="banner-ico" aria-hidden="true">🎮</span><div><small>Trwa rozdanie na żywo</small><b>Dołącz na telefonie</b></div></div>`
+        : live()
         ? `<div class="banner"><span class="banner-ico" aria-hidden="true">${GAME.icon}</span><div><small>${GAME.dealerNow}</small><b>${esc(dealer)}</b></div></div>`
         : `<div class="banner is-final"><span class="banner-ico" aria-hidden="true">🏆</span><div><small>${game.winner && game.winner !== "Remis" ? "Zwycięzca" : "Wynik"}</small><b>${esc(game.winner && game.winner !== "Remis" ? game.winner : "Remis")}</b></div></div>`;
 
@@ -133,6 +144,7 @@ function render() {
 
     $("#game-root").innerHTML = `
       ${banner}
+      ${liveBtn}
       <div class="game-layout">
         <div class="col">${standings}${funFacts()}</div>
         <div class="col">${table}${charts}${actions}</div>
@@ -368,6 +380,7 @@ async function deleteRound(id) {
 async function deleteGame() {
     if (!confirm(`Usunąć całą grę #${game.game_number}? Tego nie da się cofnąć.`)) return;
     if (!(await checkGamePassword(gameId))) return;
+    if (HAS_LIVE) await fetch(`${SUPABASE_URL}/rest/v1/remik_active_state?game_id=eq.${gameId}`, { method: "DELETE", headers: sbHeaders() }).catch(() => {});
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${GAME.gamesTable}?id=eq.${gameId}`, { method: "DELETE", headers: sbHeaders() });
     if (!res.ok) return alert("Nie udało się usunąć gry.");
     location.href = GAME.listPage;
@@ -417,11 +430,12 @@ function setupRealtime() {
         clearTimeout(timer);
         timer = setTimeout(refresh, 250);
     };
-    client
+    const ch = client
         .channel(`${GAME.gamesTable}-${gameId}`)
         .on("postgres_changes", { event: "*", schema: "public", table: GAME.roundsTable, filter: `game_id=eq.${gameId}` }, soon)
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: GAME.gamesTable, filter: `id=eq.${gameId}` }, soon)
-        .subscribe();
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: GAME.gamesTable, filter: `id=eq.${gameId}` }, soon);
+    if (HAS_LIVE) ch.on("postgres_changes", { event: "*", schema: "public", table: "remik_active_state", filter: `game_id=eq.${gameId}` }, soon);
+    ch.subscribe();
 }
 
 refresh();
