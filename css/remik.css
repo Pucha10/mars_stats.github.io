@@ -720,3 +720,18 @@ a {
         min-width: 0;
     }
 }
+
+/* ---------- gra na żywo (przycisk i baner w szczegółach gry) ---------- */
+.live-btn {
+    width: 100%;
+    min-height: 54px;
+    font-size: 17px;
+    margin-bottom: 14px;
+    background: linear-gradient(180deg, #34d399, #0e8a5f);
+    color: #04120c;
+    box-shadow: 0 10px 28px rgba(16, 168, 107, 0.35);
+}
+.banner.is-live-play {
+    background: linear-gradient(140deg, rgba(52, 211, 153, 0.25), rgba(52, 211, 153, 0.05)), var(--surface);
+    border-color: rgba(52, 211, 153, 0.5);
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#08100d" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Remik" />
+        <meta name="format-detection" content="telephone=no" />
+        <link
+            rel="icon"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='6' width='36' height='52' rx='6' fill='%2310a86b'/%3E%3Ctext x='32' y='42' font-size='26' text-anchor='middle' fill='%23fff'%3E%E2%99%A0%3C/text%3E%3C/svg%3E"
+        />
+        <title>Remik na żywo · BoardGameStats</title>
+        <link rel="stylesheet" href="css/mars.css?v=20261218-2000" />
+        <link rel="stylesheet" href="css/remik.css?v=20261218-2000" />
+        <link rel="stylesheet" href="css/remik-live.css?v=20261218-2000" />
+    </head>
+    <body class="rl">
+        <header class="topbar">
+            <div class="topbar-inner rl-bar">
+                <a href="remik_stats.html" id="back-link" class="back rl-back">‹ Tabela</a>
+                <h1 class="rl-title">Remik na żywo</h1>
+                <button type="button" class="rl-pill-btn" data-open="rules">📖 Zasady</button>
+            </div>
+        </header>
+
+        <main class="rl-board">
+            <div id="rl-opps" class="rl-opps" aria-live="polite"></div>
+            <div id="rl-status" class="rl-status" aria-live="polite">Ładowanie gry…</div>
+            <section id="rl-table" class="rl-table" aria-label="Układy na stole"></section>
+            <div id="rl-piles" class="rl-piles"></div>
+            <div id="rl-actions" class="rl-actions"></div>
+            <div id="rl-me" class="rl-me"></div>
+            <div id="rl-hand" class="rl-hand" aria-label="Twoje karty"></div>
+        </main>
+
+        <div id="rl-toast" class="rl-toast" role="alert" hidden></div>
+
+        <!-- okno (wybór wariantu, koniec rozdania, wybór gracza, zasady) -->
+        <div id="rl-modal" class="rl-modal" hidden>
+            <div class="rl-modal-panel" role="dialog" aria-modal="true" aria-labelledby="rl-modal-title">
+                <h2 id="rl-modal-title"></h2>
+                <div id="rl-modal-body"></div>
+            </div>
+        </div>
+
+        <script src="js/supaBaseScript.js?v=20261218-2000"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="js/ui-core.js?v=20261218-2000"></script>
+        <script src="js/remik-core.js?v=20261218-2000"></script>
+        <script src="js/remik-live-engine.js?v=20261218-2000"></script>
+        <script src="js/remik-live.js?v=20261218-2000"></script>
+    </body>
+</html>
