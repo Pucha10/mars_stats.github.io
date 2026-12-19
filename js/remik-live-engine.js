@@ -8,6 +8,7 @@
 //  - Pierwsze wyłożenie: min. 51 pkt + co najmniej jeden czysty sekwens (bez jokera).
 //    As 10 (w A-2-3 jako 1), figury 10, blotki wg oczek, joker = karta, którą zastępuje.
 //  - Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki.
+//    Kartę wziętą ze stosu trzeba w tej samej turze wyłożyć albo dołożyć (nie można jej zatrzymać ani od razu wyrzucić).
 //  - Dokładanie do wszystkich układów i podmiana jokera – po swoim wyłożeniu. Układów nie wolno przekładać.
 //    W grupie jokera podmienia się dopiero, gdy leżą 4 karty (np. D♥ D♦ D♠ + joker → D♣ zabiera jokera).
 //  - Zejście: ostatnią kartę trzeba wyrzucić. Przegrani tracą tyle, ile mają kart na ręce.
@@ -321,6 +322,9 @@
         const tookDiscard = state.drew && state.drew.from === "discard";
         if (tookDiscard && !d.openedBefore && handAfter.length > 0)
             throw new Error("Kartę ze stosu przed wyłożeniem możesz wziąć tylko wtedy, gdy w tej turze schodzisz. Oddaj ją na stos.");
+        // Karta wzięta ze stosu musi w tej turze trafić na stół (wyłożona, dołożona albo w miejsce jokera)
+        if (tookDiscard && !d.melds.some((m) => m.items.some((it) => it.c === state.drew.card)))
+            throw new Error(`Kartę wziętą ze stosu (${label(state.drew.card)}) musisz w tej turze wyłożyć albo dołożyć do układu. Jeśli się nie da – cofnij i oddaj ją na stos.`);
         const s = clone(state);
         s.hands[p] = handAfter;
         s.melds = clone(d.melds);

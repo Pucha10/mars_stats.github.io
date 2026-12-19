@@ -112,6 +112,7 @@ function drawDeck() {
     return run(async () => {
         const r = E.drawFromDeck(state, me);
         lastDrawn = r.card;
+        sel = [];
         await saveState(r.state);
     });
 }
@@ -121,6 +122,7 @@ function drawDiscard() {
     return run(async () => {
         const r = E.drawFromDiscard(state, me);
         lastDrawn = r.card;
+        sel = [];
         await saveState(r.state);
     });
 }
@@ -128,6 +130,7 @@ function returnDiscard() {
     return run(async () => {
         draft = null;
         lastDrawn = null;
+        sel = [];
         await saveState(E.returnDiscard(state, me));
     });
 }
@@ -362,7 +365,9 @@ function renderActions() {
     }
     const dirty = draft.newIds.length || draft.hand.length !== state.hands[me].length || draft.hand.some((c) => !state.hands[me].includes(c)) ||
         JSON.stringify(draft.melds) !== JSON.stringify(state.melds);
-    const canReturn = state.drew && state.drew.from === "discard" && !draft.openedBefore && !dirty;
+    const tookDiscard = state.drew && state.drew.from === "discard";
+    const canReturn = tookDiscard && !dirty;
+    const takenOnTable = tookDiscard && draft.melds.some((m) => m.items.some((it) => it.c === state.drew.card));
     let info = "";
     if (!draft.openedBefore) {
         const pts = E.draftPoints(draft);
@@ -373,6 +378,8 @@ function renderActions() {
     }
     if (state.drew && state.drew.from === "discard" && !draft.openedBefore)
         info += `<p class="rl-open warn">Wziąłeś kartę ze stosu – musisz zejść w tej turze.</p>`;
+    else if (tookDiscard && !takenOnTable)
+        info += `<p class="rl-open warn">Kartę ze stosu (${esc(E.label(state.drew.card))}) musisz w tej turze wyłożyć albo dołożyć.</p>`;
     box.innerHTML = `
         ${info}
         <div class="rl-btns">
@@ -447,7 +454,7 @@ function renderHand(hand) {
     $("#rl-hand").innerHTML = sorted
         .map((c) =>
             cardHTML(c, {
-                cls: `${sel.includes(c) ? "is-sel" : ""} ${c === lastDrawn ? "is-drawn" : ""}`,
+                cls: `${sel.includes(c) ? "is-sel" : ""} ${c === lastDrawn || (myPlay() && state.drew && state.drew.card === c) ? "is-drawn" : ""}`,
                 attrs: `role="button" tabindex="0" data-card="${c}" aria-pressed="${sel.includes(c)}" aria-label="${esc(E.label(c))}"`,
             }),
         )
@@ -518,7 +525,7 @@ function openRules() {
             <li><b>Sekwens</b>: min. 3 kolejne karty w jednym kolorze (A-2-3 i Q-K-A tak, K-A-2 nie). <b>Grupa</b>: 3–4 karty tej samej wartości w różnych kolorach.</li>
             <li>Jokery zastępują dowolną kartę, może ich być kilka w układzie (min. 1 prawdziwa karta).</li>
             <li><b>Pierwsze wyłożenie</b>: min. 51 pkt i co najmniej jeden czysty sekwens (bez jokera). As 10 (w A-2-3 = 1), figury 10, reszta wg oczek, joker jak karta, którą zastępuje.</li>
-            <li>Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki.</li>
+            <li>Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki. Kartę wziętą ze stosu trzeba w tej samej turze wyłożyć albo dołożyć – nie można jej zatrzymać na ręce.</li>
             <li>Po wyłożeniu dokładasz do wszystkich układów i podmieniasz jokery. W grupie jokera zabierasz dopiero, gdy leżą 4 karty (np. D♥ D♦ D♠ + joker → D♣). Układów nie wolno przekładać.</li>
             <li>Ostatnią kartę trzeba wyrzucić. Kto zejdzie, dostaje sumę kart rywali; reszta traci tyle, ile ma kart.</li>
             <li>Gdy skończy się talia, tasujemy stos (bez wierzchniej karty).</li>
