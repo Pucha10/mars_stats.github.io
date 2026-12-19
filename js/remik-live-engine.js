@@ -341,12 +341,13 @@
     // Wynik rozdania w formacie remik_rounds.cards: liczba kart na ręce (zwycięzca 0)
     const roundCards = (state, players) => Object.fromEntries(players.map((p) => [p, (state.hands[p] || []).length]));
 
-    // Sortowanie ręki: kolor, wartość rosnąco ("rank") albo malejąco ("rankDesc"); jokery na końcu
+    // Sortowanie ręki: kolor rosnąco ("suit") / malejąco ("suitDesc"), wartość rosnąco ("rank") / malejąco ("rankDesc"); jokery na końcu
     function sortHand(hand, mode = "suit") {
         const key = (c) => {
             if (isJoker(c)) return [9, 99, c];
             const p = parse(c);
             if (mode === "suit") return [SUIT_ORDER[p.suit], p.num, c];
+            if (mode === "suitDesc") return [SUIT_ORDER[p.suit], -p.num, c];
             if (mode === "rankDesc") return [-p.num, SUIT_ORDER[p.suit], c];
             return [p.num, SUIT_ORDER[p.suit], c];
         };
