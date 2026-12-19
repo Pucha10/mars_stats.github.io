@@ -14,8 +14,8 @@ let me = localStorage.getItem(PROFILE_KEY);
 let draft = null; // szkic bieżącej tury (tylko na telefonie gracza, który ma ruch)
 let sel = []; // zaznaczone karty z ręki
 let sortMode = localStorage.getItem(SORT_KEY) || "suit"; // suit | rank | custom (własny układ)
-const SORT_LABEL = { suit: "kolor", rank: "rosnąco", rankDesc: "malejąco", custom: "własny" };
-const SORT_NEXT = { suit: "rank", rank: "rankDesc", rankDesc: "custom", custom: "suit" };
+const SORT_LABEL = { suit: "kolor ↑", suitDesc: "kolor ↓", rank: "wartość ↑", rankDesc: "wartość ↓", custom: "własny" };
+const SORT_NEXT = { suit: "suitDesc", suitDesc: "rank", rank: "rankDesc", rankDesc: "custom", custom: "suit" };
 let lastDrawn = null;
 let busy = false;
 let modalKind = null;
@@ -392,7 +392,7 @@ function renderMe() {
         <span>Ty: <b>${esc(me)}</b> · ${n} ${plural(n, "karta", "karty", "kart")}${state.opened.includes(me) ? " · ✓ wyłożone" : ""}</span>
         <span class="rl-me-tools">
             ${sel.length >= 2 ? `<button type="button" class="rl-link" data-act="gather">Zbierz razem</button>` : ""}
-            <button type="button" class="rl-link" data-act="sort">Układ: ${SORT_LABEL[sortMode] || "kolor"}</button>
+            <button type="button" class="rl-link" data-act="sort">Układ: ${SORT_LABEL[sortMode] || SORT_LABEL.suit}</button>
             <button type="button" class="rl-link" data-act="profile">zmień</button>
         </span>`;
 }
@@ -590,7 +590,7 @@ document.addEventListener("click", (ev) => {
     if (act === "profile") return openProfile();
     if (act === "gather") return gatherSelected();
     if (act === "sort") {
-        // kolor → rosnąco → malejąco → własny; przy przejściu na własny startujemy z tego, co jest na ekranie
+        // kolor ↑ → kolor ↓ → wartość ↑ → wartość ↓ → własny; przy przejściu na własny startujemy z tego, co jest na ekranie
         const next = SORT_NEXT[sortMode] || "suit";
         if (next === "custom") saveOrder(handOrder(currentHand()));
         sortMode = next;
