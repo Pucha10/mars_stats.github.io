@@ -493,3 +493,84 @@ body.rl {
 .rl-me-tools {
     margin-left: auto;
 }
+
+/* ---------- zwarty stół: kilka układów w rzędzie, karty zachodzą na siebie ---------- */
+.rl-table {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+}
+.rl-table > .rl-panel,
+.rl-table > .rl-empty {
+    flex-basis: 100%;
+}
+.rl-meld {
+    flex: 1 0 auto;
+    width: auto;
+    gap: 4px;
+    padding: 5px 7px 7px;
+    border-radius: 12px;
+}
+.rl-meld-head {
+    gap: 6px;
+    align-items: center;
+    min-height: 16px;
+    font-size: 11px;
+    line-height: 1;
+}
+.rl-meld-head b {
+    font-weight: 600;
+    color: var(--muted);
+    max-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.rl-meld.is-new .rl-meld-head b {
+    color: var(--accent);
+}
+.rl-meld-head .rl-meld-pts {
+    margin-left: auto;
+    color: var(--text);
+    font-weight: 700;
+}
+.rl-flip {
+    min-height: 24px;
+    min-width: 28px;
+    padding: 0 6px;
+    font-size: 13px;
+}
+.rl-meld-cards {
+    flex-wrap: nowrap;
+    gap: 0;
+}
+.rl-meld .pc.mini {
+    width: 34px;
+    height: 48px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 4px 0 0 4px;
+    gap: 1px;
+    box-shadow: -2px 0 4px rgba(0, 0, 0, 0.25);
+}
+.rl-meld .pc.mini + .pc.mini {
+    margin-left: -14px;
+}
+.rl-meld .pc.mini b {
+    font-size: 13px;
+}
+.rl-meld .pc.mini i {
+    font-size: 13px;
+}
+.rl-meld .pc.mini.joker i {
+    display: none;
+}
+.rl-meld .pc.mini.joker small {
+    position: static;
+    padding: 0;
+    background: none;
+    color: #7a4b00;
+    font-size: 10px;
+    font-weight: 800;
+}

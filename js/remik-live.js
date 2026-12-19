@@ -325,10 +325,12 @@ function renderTable() {
             // właściciel sekwensu może w swojej turze odwrócić kolejność (rosnąco / malejąco)
             const flip =
                 myPlay() && m.type === "run" && m.owner === me
-                    ? `<button type="button" class="rl-flip" data-flip="${m.id}" aria-label="Zmień kolejność sekwensu">${m.desc ? "↓ malejąco" : "↑ rosnąco"}</button>`
+                    ? `<button type="button" class="rl-flip" data-flip="${m.id}" aria-label="Zmień kolejność sekwensu: teraz ${m.desc ? "malejąco" : "rosnąco"}">${m.desc ? "↓" : "↑"}</button>`
                     : "";
-            return `<div role="button" class="rl-meld ${isNew ? "is-new" : ""} ${fits ? "fits" : ""}" data-meld="${m.id}" ${myPlay() ? 'tabindex="0"' : ""}>
-                <span class="rl-meld-head"><b>${esc(m.owner)}</b>${isNew ? '<em>nowy</em>' : ""}${flip}<span class="rl-meld-pts">${E.meldPoints(m)} pkt</span></span>
+            // punkty pokazujemy tylko przy własnym pierwszym wyłożeniu (liczą się do 51)
+            const pts = isNew && !draft.openedBefore ? `<span class="rl-meld-pts">${E.meldPoints(m)}</span>` : "";
+            return `<div role="button" class="rl-meld ${isNew ? "is-new" : ""} ${fits ? "fits" : ""}" data-meld="${m.id}" ${myPlay() ? 'tabindex="0"' : ""} aria-label="${esc(m.owner)}: ${esc(E.meldText(m))}">
+                <span class="rl-meld-head"><b>${esc(m.owner)}</b>${flip}${pts}</span>
                 <span class="rl-meld-cards">${cards}</span>
             </div>`;
         })
