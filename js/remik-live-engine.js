@@ -327,7 +327,7 @@
             throw new Error("Kartę ze stosu przed wyłożeniem możesz wziąć tylko wtedy, gdy w tej turze schodzisz. Oddaj ją na stos (tracisz turę).");
         // Karta wzięta ze stosu musi w tej turze trafić na stół (wyłożona, dołożona albo w miejsce jokera)
         if (tookDiscard && !d.melds.some((m) => m.items.some((it) => it.c === state.drew.card)))
-            throw new Error(`Kartę wziętą ze stosu (${label(state.drew.card)}) musisz w tej turze wyłożyć albo dołożyć do układu. Jeśli się nie da – cofnij i oddaj ją na stos (tracisz turę).`);
+            throw new Error(`Kartę wziętą ze stosu (${label(state.drew.card)}) musisz w tej turze wyłożyć albo dołożyć do układu. Jeśli się nie da – „Cofnij wszystko” i oddaj ją na stos (tracisz turę).`);
         const s = clone(state);
         s.hands[p] = handAfter;
         s.melds = clone(d.melds);

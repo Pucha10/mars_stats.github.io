@@ -136,9 +136,13 @@ function returnDiscard() {
 }
 
 // Wynik akcji szkicu: zwykła zmiana albo wybór wariantu (grupa / sekwens, as nisko / wysoko)
+// Historia ruchów w turze – do cofania po jednym kroku
+const snapshot = (d) => JSON.parse(JSON.stringify({ hand: d.hand, melds: d.melds, newIds: d.newIds, nextId: d.nextId }));
 function applyDraft(fn, describe) {
     try {
+        const snap = snapshot(draft);
         const res = fn(null);
+        if (res && res.ok) draft.history.push(snap);
         if (res && res.choose) {
             return openChoice(
                 "Jak ułożyć te karty?",
@@ -193,6 +197,14 @@ function discardSelected() {
     });
 }
 
+// Cofnij ostatni ruch w tej turze (wyłożenie, dołożenie, podmianę jokera, zmianę kierunku)
+function undoStep() {
+    const snap = draft && draft.history.pop();
+    if (snap) Object.assign(draft, snap);
+    sel = [];
+    render();
+}
+// Cofnij wszystko z tej tury
 function undoDraft() {
     draft = null;
     sel = [];
@@ -248,6 +260,7 @@ function render() {
         if (!draft || draft.version !== state.version) {
             draft = E.startDraft(state, me);
             draft.version = state.version;
+            draft.history = [];
         }
     } else draft = null;
 
@@ -385,7 +398,8 @@ function renderActions() {
         <div class="rl-btns">
             <button type="button" class="btn btn-primary" data-act="meld" ${sel.length >= 3 ? "" : "disabled"}>Wyłóż${sel.length >= 3 ? ` (${sel.length})` : ""}</button>
             <button type="button" class="btn rl-discard" data-act="discard" ${sel.length === 1 ? "" : "disabled"}>Wyrzuć</button>
-            ${dirty ? `<button type="button" class="btn btn-ghost" data-act="undo">↶ Cofnij</button>` : ""}
+            ${draft.history.length ? `<button type="button" class="btn btn-ghost" data-act="undo-step">↶ Cofnij</button>` : ""}
+            ${draft.history.length > 1 ? `<button type="button" class="btn btn-ghost" data-act="undo">↶↶ Cofnij wszystko</button>` : ""}
             ${canReturn ? `<button type="button" class="btn btn-ghost" data-act="return">Oddaj na stos (tracisz turę)</button>` : ""}
         </div>
         ${sel.length && (draft.melds.length) ? `<p class="rl-hint">Stuknij układ na stole, żeby dołożyć kartę albo podmienić jokera.</p>` : ""}`;
@@ -559,7 +573,9 @@ document.addEventListener("click", (ev) => {
     const flip = t.closest("[data-flip]");
     if (flip) {
         try {
+            const snap = snapshot(draft);
             E.draftFlipRun(draft, Number(flip.dataset.flip));
+            draft.history.push(snap);
         } catch (err) {
             toast(err.message);
         }
@@ -592,6 +608,7 @@ document.addEventListener("click", (ev) => {
     if (act === "meld") return meldSelected();
     if (act === "discard") return discardSelected();
     if (act === "undo") return undoDraft();
+    if (act === "undo-step") return undoStep();
     if (act === "return") {
         if (!confirm("Karta wróci na stos, a Ty tracisz tę turę (bez dobierania z talii). Oddać?")) return;
         return returnDiscard();
