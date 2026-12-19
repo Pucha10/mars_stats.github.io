@@ -285,6 +285,18 @@
         d.hand.push(res.joker);
         return { ok: true, meld, joker: res.joker };
     }
+    // Kierunek wyświetlania sekwensu (rosnąco / malejąco) – ustawia właściciel układu w swojej turze,
+    // zapisuje się razem z turą (pole desc w układzie; na punkty i reguły nie wpływa)
+    function draftFlipRun(d, meldId) {
+        const meld = d.melds.find((m) => m.id === meldId);
+        if (!meld || meld.type !== "run") throw new Error("Kierunek zmienia się tylko w sekwensach.");
+        if (meld.owner !== d.player) throw new Error("Kierunek sekwensu ustawia ten, kto go wyłożył.");
+        meld.desc = !meld.desc;
+        return { ok: true, meld };
+    }
+    // Karty układu w kolejności do pokazania
+    const displayItems = (m) => (m.type === "run" && m.desc ? m.items.slice().reverse() : m.items);
+
     // Co da się zrobić zaznaczonymi kartami z danym układem: "add", "swap" albo oba
     function tableActions(d, meldId, cards) {
         const meld = d.melds.find((m) => m.id === meldId);
@@ -329,12 +341,14 @@
     // Wynik rozdania w formacie remik_rounds.cards: liczba kart na ręce (zwycięzca 0)
     const roundCards = (state, players) => Object.fromEntries(players.map((p) => [p, (state.hands[p] || []).length]));
 
-    // Sortowanie ręki: kolor → ranga albo ranga → kolor; jokery na końcu
+    // Sortowanie ręki: kolor, wartość rosnąco ("rank") albo malejąco ("rankDesc"); jokery na końcu
     function sortHand(hand, mode = "suit") {
         const key = (c) => {
             if (isJoker(c)) return [9, 99, c];
             const p = parse(c);
-            return mode === "suit" ? [SUIT_ORDER[p.suit], p.num, c] : [p.num, SUIT_ORDER[p.suit], c];
+            if (mode === "suit") return [SUIT_ORDER[p.suit], p.num, c];
+            if (mode === "rankDesc") return [-p.num, SUIT_ORDER[p.suit], c];
+            return [p.num, SUIT_ORDER[p.suit], c];
         };
         return hand.slice().sort((a, b) => {
             const ka = key(a);
@@ -347,7 +361,7 @@
         OPEN_MIN, SUIT_SYMBOL, newDeck, shuffle, isJoker, parse, label, rankName, rankValue,
         meldPoints, isClean, meldText, runOptions, setOptions, newMeldOptions, addOptions, swapJoker,
         deal, nextPlayer, drawFromDeck, drawFromDiscard, returnDiscard,
-        startDraft, newMelds, draftPoints, openingOk, canTouchTable, draftMeld, draftAdd, draftSwap, tableActions,
+        startDraft, newMelds, draftPoints, openingOk, canTouchTable, draftMeld, draftAdd, draftSwap, draftFlipRun, displayItems, tableActions,
         finishTurn, roundCards, sortHand,
     };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
