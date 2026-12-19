@@ -154,8 +154,22 @@ body.rl {
     color: var(--accent);
     font-weight: 700;
 }
-.rl-meld-head span {
+.rl-meld-head .rl-meld-pts {
     margin-left: auto;
+}
+.rl-meld[tabindex] {
+    cursor: pointer;
+}
+.rl-flip {
+    min-height: 30px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--surface-2, rgba(255, 255, 255, 0.06));
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
 }
 .rl-meld-cards {
     display: flex;

@@ -14,7 +14,8 @@ let me = localStorage.getItem(PROFILE_KEY);
 let draft = null; // szkic bieżącej tury (tylko na telefonie gracza, który ma ruch)
 let sel = []; // zaznaczone karty z ręki
 let sortMode = localStorage.getItem(SORT_KEY) || "suit"; // suit | rank | custom (własny układ)
-const SORT_LABEL = { suit: "kolor", rank: "wartość", custom: "własny" };
+const SORT_LABEL = { suit: "kolor", rank: "rosnąco", rankDesc: "malejąco", custom: "własny" };
+const SORT_NEXT = { suit: "rank", rank: "rankDesc", rankDesc: "custom", custom: "suit" };
 let lastDrawn = null;
 let busy = false;
 let modalKind = null;
@@ -318,13 +319,18 @@ function renderTable() {
         .map((m) => {
             const isNew = draft && draft.newIds.includes(m.id);
             const fits = can && E.tableActions(draft, m.id, sel).length;
-            const cards = m.items
+            const cards = E.displayItems(m)
                 .map((it) => cardHTML(it.c, { cls: "mini", playsAs: E.isJoker(it.c) ? `${E.rankName(it.r)}${m.type === "run" ? E.SUIT_SYMBOL[m.suit] : ""}` : null }))
                 .join("");
-            return `<button type="button" class="rl-meld ${isNew ? "is-new" : ""} ${fits ? "fits" : ""}" data-meld="${m.id}" ${myPlay() ? "" : "tabindex=-1"}>
-                <span class="rl-meld-head"><b>${esc(m.owner)}</b>${isNew ? '<em>nowy</em>' : ""}<span>${E.meldPoints(m)} pkt</span></span>
+            // właściciel sekwensu może w swojej turze odwrócić kolejność (rosnąco / malejąco)
+            const flip =
+                myPlay() && m.type === "run" && m.owner === me
+                    ? `<button type="button" class="rl-flip" data-flip="${m.id}" aria-label="Zmień kolejność sekwensu">${m.desc ? "↓ malejąco" : "↑ rosnąco"}</button>`
+                    : "";
+            return `<div role="button" class="rl-meld ${isNew ? "is-new" : ""} ${fits ? "fits" : ""}" data-meld="${m.id}" ${myPlay() ? 'tabindex="0"' : ""}>
+                <span class="rl-meld-head"><b>${esc(m.owner)}</b>${isNew ? '<em>nowy</em>' : ""}${flip}<span class="rl-meld-pts">${E.meldPoints(m)} pkt</span></span>
                 <span class="rl-meld-cards">${cards}</span>
-            </button>`;
+            </div>`;
         })
         .join("");
 }
@@ -541,6 +547,15 @@ document.addEventListener("click", (ev) => {
         sel = sel.includes(c) ? sel.filter((x) => x !== c) : [...sel, c];
         return render();
     }
+    const flip = t.closest("[data-flip]");
+    if (flip) {
+        try {
+            E.draftFlipRun(draft, Number(flip.dataset.flip));
+        } catch (err) {
+            toast(err.message);
+        }
+        return render();
+    }
     const meld = t.closest("[data-meld]");
     if (meld) return tapMeld(Number(meld.dataset.meld));
     const ch = t.closest("[data-choice]");
@@ -575,12 +590,10 @@ document.addEventListener("click", (ev) => {
     if (act === "profile") return openProfile();
     if (act === "gather") return gatherSelected();
     if (act === "sort") {
-        // kolor → wartość → własny; przy przejściu na własny startujemy z tego, co jest na ekranie
-        if (sortMode === "suit") sortMode = "rank";
-        else if (sortMode === "rank") {
-            saveOrder(E.sortHand(currentHand(), "rank"));
-            sortMode = "custom";
-        } else sortMode = "suit";
+        // kolor → rosnąco → malejąco → własny; przy przejściu na własny startujemy z tego, co jest na ekranie
+        const next = SORT_NEXT[sortMode] || "suit";
+        if (next === "custom") saveOrder(handOrder(currentHand()));
+        sortMode = next;
         localStorage.setItem(SORT_KEY, sortMode);
         if (sortMode === "custom") toast("Własny układ: przeciągnij kartę na nowe miejsce albo zaznacz kilka i stuknij „Zbierz razem”.");
         return render();
@@ -639,7 +652,7 @@ handEl.addEventListener("pointerup", (ev) => endDrag(ev, false));
 handEl.addEventListener("pointercancel", (ev) => endDrag(ev, true));
 
 document.addEventListener("keydown", (ev) => {
-    if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.("#rl-hand [data-card]")) {
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.("#rl-hand [data-card], .rl-meld[data-meld]")) {
         ev.preventDefault();
         ev.target.click();
     }
