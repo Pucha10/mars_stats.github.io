@@ -452,3 +452,30 @@ body.rl {
 .rl-toast[hidden] {
     display: none;
 }
+
+/* własny układ ręki: przeciąganie */
+.rl-hand .pc {
+    touch-action: none;
+}
+.rl-hand .pc.is-drag {
+    z-index: 5;
+    opacity: 0.9;
+    transition: none;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55);
+}
+.rl-hand .pc.drop-before {
+    box-shadow: -4px 0 0 0 var(--accent), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.rl-hand .pc.drop-after {
+    box-shadow: 4px 0 0 0 var(--accent), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.rl-me {
+    flex-wrap: wrap;
+    row-gap: 0;
+}
+.rl-me > span:first-child {
+    white-space: nowrap;
+}
+.rl-me-tools {
+    margin-left: auto;
+}

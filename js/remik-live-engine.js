@@ -6,7 +6,7 @@
 //    Grupa: 3–4 karty tej samej wartości w różnych kolorach (bez dwóch identycznych).
 //    Jokery: dowolnie wiele w układzie, ale min. 1 prawdziwa karta.
 //  - Pierwsze wyłożenie: min. 51 pkt + co najmniej jeden czysty sekwens (bez jokera).
-//    As 11 (w A-2-3 jako 1), figury 10, blotki wg oczek, joker = karta, którą zastępuje.
+//    As 10 (w A-2-3 jako 1), figury 10, blotki wg oczek, joker = karta, którą zastępuje.
 //  - Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki.
 //  - Dokładanie do wszystkich układów i podmiana jokera – po swoim wyłożeniu. Układów nie wolno przekładać.
 //  - Zejście: ostatnią kartę trzeba wyrzucić. Przegrani tracą tyle, ile mają kart na ręce.
@@ -45,7 +45,7 @@
     }
     // Ranga na pozycji w układzie: 1 = as w A-2-3, 14 = as wysoki
     const rankName = (n) => (n === 1 || n === 14 ? "A" : n === 11 ? "J" : n === 12 ? "Q" : n === 13 ? "K" : String(n));
-    const rankValue = (n) => (n === 1 ? 1 : n === 14 ? 11 : n >= 11 ? 10 : n);
+    const rankValue = (n) => (n === 1 ? 1 : n >= 10 ? 10 : n);
     function label(c) {
         if (isJoker(c)) return "Joker";
         const p = parse(c);

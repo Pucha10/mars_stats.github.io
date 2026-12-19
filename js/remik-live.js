@@ -13,7 +13,8 @@ let state = null; // wiersz remik_active_state
 let me = localStorage.getItem(PROFILE_KEY);
 let draft = null; // szkic bieżącej tury (tylko na telefonie gracza, który ma ruch)
 let sel = []; // zaznaczone karty z ręki
-let sortMode = localStorage.getItem(SORT_KEY) || "suit";
+let sortMode = localStorage.getItem(SORT_KEY) || "suit"; // suit | rank | custom (własny układ)
+const SORT_LABEL = { suit: "kolor", rank: "wartość", custom: "własny" };
 let lastDrawn = null;
 let busy = false;
 let modalKind = null;
@@ -228,6 +229,7 @@ function cardHTML(c, { cls = "", attrs = "", playsAs = null } = {}) {
 }
 
 function render() {
+    if (drag && drag.active) return; // nie przebudowujemy ręki w trakcie przeciągania
     if (!game) {
         $("#rl-status").innerHTML = 'Nie ma takiej gry. <a href="remik_stats.html">Wróć do listy</a>.';
         return;
@@ -383,13 +385,57 @@ function renderMe() {
     $("#rl-me").innerHTML = `
         <span>Ty: <b>${esc(me)}</b> · ${n} ${plural(n, "karta", "karty", "kart")}${state.opened.includes(me) ? " · ✓ wyłożone" : ""}</span>
         <span class="rl-me-tools">
-            <button type="button" class="rl-link" data-act="sort">Sortuj: ${sortMode === "suit" ? "kolor" : "wartość"}</button>
+            ${sel.length >= 2 ? `<button type="button" class="rl-link" data-act="gather">Zbierz razem</button>` : ""}
+            <button type="button" class="rl-link" data-act="sort">Układ: ${SORT_LABEL[sortMode] || "kolor"}</button>
             <button type="button" class="rl-link" data-act="profile">zmień</button>
         </span>`;
 }
 
+// ---------- własny układ ręki (zapamiętany na tym telefonie) ----------
+const orderKey = () => `remik-live-order-${gameId}-${me}`;
+function loadOrder() {
+    try {
+        return JSON.parse(localStorage.getItem(orderKey())) || [];
+    } catch (_) {
+        return [];
+    }
+}
+function saveOrder(order) {
+    localStorage.setItem(orderKey(), JSON.stringify(order));
+}
+const currentHand = () => (draft ? draft.hand : (state && state.hands[me]) || []);
+// Kolejność kart na ekranie; w trybie własnym nowe karty (np. dobrana, joker ze stołu) trafiają na koniec
+function handOrder(hand) {
+    if (sortMode !== "custom") return E.sortHand(hand, sortMode);
+    const saved = loadOrder().filter((c) => hand.includes(c));
+    return [...saved, ...hand.filter((c) => !saved.includes(c))];
+}
+function setCustomOrder(order) {
+    sortMode = "custom";
+    localStorage.setItem(SORT_KEY, sortMode);
+    saveOrder(order);
+}
+// Zaznaczone karty obok siebie (w kolejności zaznaczania), w miejscu pierwszej z nich
+function gatherSelected() {
+    const order = handOrder(currentHand());
+    const at = Math.min(...sel.map((c) => order.indexOf(c)));
+    const rest = order.filter((c) => !sel.includes(c));
+    const before = order.slice(0, at).filter((c) => !sel.includes(c)).length;
+    rest.splice(before, 0, ...sel);
+    setCustomOrder(rest);
+    render();
+}
+function moveCard(card, target, after) {
+    const order = handOrder(currentHand()).filter((c) => c !== card);
+    let i = order.indexOf(target);
+    if (i < 0) i = order.length;
+    else if (after) i++;
+    order.splice(i, 0, card);
+    setCustomOrder(order);
+}
+
 function renderHand(hand) {
-    const sorted = E.sortHand(hand, sortMode);
+    const sorted = handOrder(hand);
     $("#rl-hand").innerHTML = sorted
         .map((c) =>
             cardHTML(c, {
@@ -463,7 +509,7 @@ function openRules() {
             <li>Tura: dobierz kartę z talii albo ze stosu → wykładaj / dokładaj → wyrzuć 1 kartę.</li>
             <li><b>Sekwens</b>: min. 3 kolejne karty w jednym kolorze (A-2-3 i Q-K-A tak, K-A-2 nie). <b>Grupa</b>: 3–4 karty tej samej wartości w różnych kolorach.</li>
             <li>Jokery zastępują dowolną kartę, może ich być kilka w układzie (min. 1 prawdziwa karta).</li>
-            <li><b>Pierwsze wyłożenie</b>: min. 51 pkt i co najmniej jeden czysty sekwens (bez jokera). As 11 (w A-2-3 = 1), figury 10, reszta wg oczek, joker jak karta, którą zastępuje.</li>
+            <li><b>Pierwsze wyłożenie</b>: min. 51 pkt i co najmniej jeden czysty sekwens (bez jokera). As 10 (w A-2-3 = 1), figury 10, reszta wg oczek, joker jak karta, którą zastępuje.</li>
             <li>Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki.</li>
             <li>Po wyłożeniu dokładasz do wszystkich układów i podmieniasz jokery. Układów nie wolno przekładać.</li>
             <li>Ostatnią kartę trzeba wyrzucić. Kto zejdzie, dostaje sumę kart rywali; reszta traci tyle, ile ma kart.</li>
@@ -486,6 +532,10 @@ function toast(msg) {
 document.addEventListener("click", (ev) => {
     const t = ev.target;
     const card = t.closest("#rl-hand [data-card]");
+    if (card && suppressClick) {
+        suppressClick = false;
+        return;
+    }
     if (card) {
         const c = card.dataset.card;
         sel = sel.includes(c) ? sel.filter((x) => x !== c) : [...sel, c];
@@ -523,12 +573,71 @@ document.addEventListener("click", (ev) => {
     if (act === "next") return nextRound();
     if (act === "close") return closeModal();
     if (act === "profile") return openProfile();
+    if (act === "gather") return gatherSelected();
     if (act === "sort") {
-        sortMode = sortMode === "suit" ? "rank" : "suit";
+        // kolor → wartość → własny; przy przejściu na własny startujemy z tego, co jest na ekranie
+        if (sortMode === "suit") sortMode = "rank";
+        else if (sortMode === "rank") {
+            saveOrder(E.sortHand(currentHand(), "rank"));
+            sortMode = "custom";
+        } else sortMode = "suit";
         localStorage.setItem(SORT_KEY, sortMode);
+        if (sortMode === "custom") toast("Własny układ: przeciągnij kartę na nowe miejsce albo zaznacz kilka i stuknij „Zbierz razem”.");
         return render();
     }
 });
+// ---------- przeciąganie kart w ręce ----------
+let drag = null;
+let suppressClick = false;
+const handEl = $("#rl-hand");
+handEl.addEventListener("pointerdown", (ev) => {
+    const el = ev.target.closest("[data-card]");
+    if (!el || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+    drag = { el, card: el.dataset.card, x: ev.clientX, y: ev.clientY, active: false, id: ev.pointerId };
+});
+handEl.addEventListener("pointermove", (ev) => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    const dx = ev.clientX - drag.x;
+    const dy = ev.clientY - drag.y;
+    if (!drag.active) {
+        if (Math.hypot(dx, dy) < 10) return;
+        drag.active = true;
+        drag.el.classList.add("is-drag");
+        try {
+            handEl.setPointerCapture(ev.pointerId);
+        } catch (_) {}
+    }
+    ev.preventDefault();
+    drag.el.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+    // podświetlenie miejsca upuszczenia
+    handEl.querySelectorAll(".drop-before,.drop-after").forEach((n) => n.classList.remove("drop-before", "drop-after"));
+    const tgt = dropTarget(ev);
+    if (tgt) tgt.el.classList.add(tgt.after ? "drop-after" : "drop-before");
+});
+function dropTarget(ev) {
+    drag.el.style.visibility = "hidden";
+    const under = document.elementFromPoint(ev.clientX, ev.clientY);
+    drag.el.style.visibility = "";
+    const el = under && under.closest("#rl-hand [data-card]");
+    if (!el || el === drag.el) return null;
+    const r = el.getBoundingClientRect();
+    return { el, card: el.dataset.card, after: ev.clientX > r.left + r.width / 2 };
+}
+function endDrag(ev, cancel) {
+    if (!drag || ev.pointerId !== drag.id) return;
+    const d = drag;
+    if (d.active) {
+        const tgt = cancel ? null : dropTarget(ev);
+        drag = null;
+        suppressClick = true;
+        setTimeout(() => (suppressClick = false), 400);
+        if (tgt) moveCard(d.card, tgt.card, tgt.after);
+        render();
+    } else drag = null;
+}
+handEl.addEventListener("pointerup", (ev) => endDrag(ev, false));
+handEl.addEventListener("pointercancel", (ev) => endDrag(ev, true));
+
 document.addEventListener("keydown", (ev) => {
     if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.("#rl-hand [data-card]")) {
         ev.preventDefault();
