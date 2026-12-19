@@ -511,7 +511,7 @@ function openRules() {
             <li>Jokery zastępują dowolną kartę, może ich być kilka w układzie (min. 1 prawdziwa karta).</li>
             <li><b>Pierwsze wyłożenie</b>: min. 51 pkt i co najmniej jeden czysty sekwens (bez jokera). As 10 (w A-2-3 = 1), figury 10, reszta wg oczek, joker jak karta, którą zastępuje.</li>
             <li>Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki.</li>
-            <li>Po wyłożeniu dokładasz do wszystkich układów i podmieniasz jokery. Układów nie wolno przekładać.</li>
+            <li>Po wyłożeniu dokładasz do wszystkich układów i podmieniasz jokery. W grupie jokera zabierasz dopiero, gdy leżą 4 karty (np. D♥ D♦ D♠ + joker → D♣). Układów nie wolno przekładać.</li>
             <li>Ostatnią kartę trzeba wyrzucić. Kto zejdzie, dostaje sumę kart rywali; reszta traci tyle, ile ma kart.</li>
             <li>Gdy skończy się talia, tasujemy stos (bez wierzchniej karty).</li>
         </ul>

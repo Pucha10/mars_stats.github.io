@@ -9,6 +9,7 @@
 //    As 10 (w A-2-3 jako 1), figury 10, blotki wg oczek, joker = karta, którą zastępuje.
 //  - Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki.
 //  - Dokładanie do wszystkich układów i podmiana jokera – po swoim wyłożeniu. Układów nie wolno przekładać.
+//    W grupie jokera podmienia się dopiero, gdy leżą 4 karty (np. D♥ D♦ D♠ + joker → D♣ zabiera jokera).
 //  - Zejście: ostatnią kartę trzeba wyrzucić. Przegrani tracą tyle, ile mają kart na ręce.
 //  - Koniec talii: tasuje się stos odrzuconych (bez wierzchniej karty).
 (function (root) {
@@ -139,6 +140,9 @@
                 (it) => isJoker(it.c) && (it.r === p.num || (p.rank === "A" && (it.r === 1 || it.r === 14))),
             );
         } else {
+            // W grupie jokera można zabrać dopiero, gdy grupa ma 4 karty (wtedy wiadomo, którą kartę zastępuje);
+            // w grupie 3-kartowej brakującą kartę się dokłada.
+            if (meld.items.length < 4) return null;
             const suits = meld.items.filter((it) => !isJoker(it.c)).map((it) => parse(it.c).suit);
             if (p.num !== meld.rank || suits.includes(p.suit)) return null;
             idx = meld.items.findIndex((it) => isJoker(it.c));
