@@ -8,6 +8,8 @@
 //  - Pierwsze wyłożenie: min. 51 pkt + co najmniej jeden czysty sekwens (bez jokera).
 //    As 10 (w A-2-3 jako 1), figury 10, blotki wg oczek, joker = karta, którą zastępuje.
 //  - Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki.
+//    Kartę wziętą ze stosu trzeba w tej samej turze wyłożyć albo dołożyć (nie można jej zatrzymać ani od razu wyrzucić).
+//    Jeśli się nie da: karta wraca na stos, a gracz traci turę.
 //  - Dokładanie do wszystkich układów i podmiana jokera – po swoim wyłożeniu. Układów nie wolno przekładać.
 //    W grupie jokera podmienia się dopiero, gdy leżą 4 karty (np. D♥ D♦ D♠ + joker → D♣ zabiera jokera).
 //  - Zejście: ostatnią kartę trzeba wyrzucić. Przegrani tracą tyle, ile mają kart na ręce.
@@ -200,8 +202,9 @@
         s.drew = { from: "discard", card };
         return { state: s, card };
     }
-    // Oddanie karty wziętej ze stosu (gdy przed wyłożeniem jednak nie da się zejść)
-    function returnDiscard(state, p) {
+    // Oddanie karty wziętej ze stosu, której nie da się użyć: karta wraca na stos, a gracz traci turę
+    // (bez dobierania z talii) – niezależnie od tego, czy ma już wyłożenie.
+    function returnDiscard(state, p, players) {
         if (state.phase !== "play" || state.turn_player !== p || !state.drew || state.drew.from !== "discard")
             throw new Error("Nie ma czego oddać.");
         const s = clone(state);
@@ -211,6 +214,7 @@
         s.discard.push(s.drew.card);
         s.phase = "draw";
         s.drew = null;
+        s.turn_player = nextPlayer(players || Object.keys(s.hands), p);
         return s;
     }
 
@@ -320,7 +324,10 @@
         const handAfter = d.hand.filter((c) => c !== discardCard);
         const tookDiscard = state.drew && state.drew.from === "discard";
         if (tookDiscard && !d.openedBefore && handAfter.length > 0)
-            throw new Error("Kartę ze stosu przed wyłożeniem możesz wziąć tylko wtedy, gdy w tej turze schodzisz. Oddaj ją na stos.");
+            throw new Error("Kartę ze stosu przed wyłożeniem możesz wziąć tylko wtedy, gdy w tej turze schodzisz. Oddaj ją na stos (tracisz turę).");
+        // Karta wzięta ze stosu musi w tej turze trafić na stół (wyłożona, dołożona albo w miejsce jokera)
+        if (tookDiscard && !d.melds.some((m) => m.items.some((it) => it.c === state.drew.card)))
+            throw new Error(`Kartę wziętą ze stosu (${label(state.drew.card)}) musisz w tej turze wyłożyć albo dołożyć do układu. Jeśli się nie da – „Cofnij wszystko” i oddaj ją na stos (tracisz turę).`);
         const s = clone(state);
         s.hands[p] = handAfter;
         s.melds = clone(d.melds);

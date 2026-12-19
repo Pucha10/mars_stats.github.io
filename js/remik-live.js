@@ -112,15 +112,17 @@ function drawDeck() {
     return run(async () => {
         const r = E.drawFromDeck(state, me);
         lastDrawn = r.card;
+        sel = [];
         await saveState(r.state);
     });
 }
 function drawDiscard() {
-    if (!state.opened.includes(me) && !confirm("Nie masz jeszcze wyłożenia. Kartę ze stosu weźmiesz tylko wtedy, gdy w tej turze zejdziesz z ręki. Wziąć?"))
+    if (!state.opened.includes(me) && !confirm("Nie masz jeszcze wyłożenia. Kartę ze stosu weźmiesz tylko wtedy, gdy w tej turze zejdziesz z ręki – inaczej oddasz ją na stos i stracisz turę. Wziąć?"))
         return;
     return run(async () => {
         const r = E.drawFromDiscard(state, me);
         lastDrawn = r.card;
+        sel = [];
         await saveState(r.state);
     });
 }
@@ -128,14 +130,19 @@ function returnDiscard() {
     return run(async () => {
         draft = null;
         lastDrawn = null;
-        await saveState(E.returnDiscard(state, me));
+        sel = [];
+        await saveState(E.returnDiscard(state, me, players()));
     });
 }
 
 // Wynik akcji szkicu: zwykła zmiana albo wybór wariantu (grupa / sekwens, as nisko / wysoko)
+// Historia ruchów w turze – do cofania po jednym kroku
+const snapshot = (d) => JSON.parse(JSON.stringify({ hand: d.hand, melds: d.melds, newIds: d.newIds, nextId: d.nextId }));
 function applyDraft(fn, describe) {
     try {
+        const snap = snapshot(draft);
         const res = fn(null);
+        if (res && res.ok) draft.history.push(snap);
         if (res && res.choose) {
             return openChoice(
                 "Jak ułożyć te karty?",
@@ -190,6 +197,14 @@ function discardSelected() {
     });
 }
 
+// Cofnij ostatni ruch w tej turze (wyłożenie, dołożenie, podmianę jokera, zmianę kierunku)
+function undoStep() {
+    const snap = draft && draft.history.pop();
+    if (snap) Object.assign(draft, snap);
+    sel = [];
+    render();
+}
+// Cofnij wszystko z tej tury
 function undoDraft() {
     draft = null;
     sel = [];
@@ -245,6 +260,7 @@ function render() {
         if (!draft || draft.version !== state.version) {
             draft = E.startDraft(state, me);
             draft.version = state.version;
+            draft.history = [];
         }
     } else draft = null;
 
@@ -362,7 +378,9 @@ function renderActions() {
     }
     const dirty = draft.newIds.length || draft.hand.length !== state.hands[me].length || draft.hand.some((c) => !state.hands[me].includes(c)) ||
         JSON.stringify(draft.melds) !== JSON.stringify(state.melds);
-    const canReturn = state.drew && state.drew.from === "discard" && !draft.openedBefore && !dirty;
+    const tookDiscard = state.drew && state.drew.from === "discard";
+    const canReturn = tookDiscard && !dirty;
+    const takenOnTable = tookDiscard && draft.melds.some((m) => m.items.some((it) => it.c === state.drew.card));
     let info = "";
     if (!draft.openedBefore) {
         const pts = E.draftPoints(draft);
@@ -372,14 +390,17 @@ function renderActions() {
             : `<p class="rl-open">Pierwsze wyłożenie: min. ${E.OPEN_MIN} pkt i czysty sekwens.</p>`;
     }
     if (state.drew && state.drew.from === "discard" && !draft.openedBefore)
-        info += `<p class="rl-open warn">Wziąłeś kartę ze stosu – musisz zejść w tej turze.</p>`;
+        info += `<p class="rl-open warn">Wziąłeś kartę ze stosu – musisz zejść w tej turze, inaczej oddajesz ją i tracisz turę.</p>`;
+    else if (tookDiscard && !takenOnTable)
+        info += `<p class="rl-open warn">Kartę ze stosu (${esc(E.label(state.drew.card))}) musisz w tej turze wyłożyć albo dołożyć, inaczej oddajesz ją i tracisz turę.</p>`;
     box.innerHTML = `
         ${info}
         <div class="rl-btns">
             <button type="button" class="btn btn-primary" data-act="meld" ${sel.length >= 3 ? "" : "disabled"}>Wyłóż${sel.length >= 3 ? ` (${sel.length})` : ""}</button>
             <button type="button" class="btn rl-discard" data-act="discard" ${sel.length === 1 ? "" : "disabled"}>Wyrzuć</button>
-            ${dirty ? `<button type="button" class="btn btn-ghost" data-act="undo">↶ Cofnij</button>` : ""}
-            ${canReturn ? `<button type="button" class="btn btn-ghost" data-act="return">Oddaj na stos</button>` : ""}
+            ${draft.history.length ? `<button type="button" class="btn btn-ghost" data-act="undo-step">↶ Cofnij</button>` : ""}
+            ${draft.history.length > 1 ? `<button type="button" class="btn btn-ghost" data-act="undo">↶↶ Cofnij wszystko</button>` : ""}
+            ${canReturn ? `<button type="button" class="btn btn-ghost" data-act="return">Oddaj na stos (tracisz turę)</button>` : ""}
         </div>
         ${sel.length && (draft.melds.length) ? `<p class="rl-hint">Stuknij układ na stole, żeby dołożyć kartę albo podmienić jokera.</p>` : ""}`;
 }
@@ -447,7 +468,7 @@ function renderHand(hand) {
     $("#rl-hand").innerHTML = sorted
         .map((c) =>
             cardHTML(c, {
-                cls: `${sel.includes(c) ? "is-sel" : ""} ${c === lastDrawn ? "is-drawn" : ""}`,
+                cls: `${sel.includes(c) ? "is-sel" : ""} ${c === lastDrawn || (myPlay() && state.drew && state.drew.card === c) ? "is-drawn" : ""}`,
                 attrs: `role="button" tabindex="0" data-card="${c}" aria-pressed="${sel.includes(c)}" aria-label="${esc(E.label(c))}"`,
             }),
         )
@@ -518,7 +539,7 @@ function openRules() {
             <li><b>Sekwens</b>: min. 3 kolejne karty w jednym kolorze (A-2-3 i Q-K-A tak, K-A-2 nie). <b>Grupa</b>: 3–4 karty tej samej wartości w różnych kolorach.</li>
             <li>Jokery zastępują dowolną kartę, może ich być kilka w układzie (min. 1 prawdziwa karta).</li>
             <li><b>Pierwsze wyłożenie</b>: min. 51 pkt i co najmniej jeden czysty sekwens (bez jokera). As 10 (w A-2-3 = 1), figury 10, reszta wg oczek, joker jak karta, którą zastępuje.</li>
-            <li>Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki.</li>
+            <li>Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki. Kartę wziętą ze stosu trzeba w tej samej turze wyłożyć albo dołożyć – nie można jej zatrzymać na ręce. Jeśli się nie da, oddajesz ją na stos i tracisz turę.</li>
             <li>Po wyłożeniu dokładasz do wszystkich układów i podmieniasz jokery. W grupie jokera zabierasz dopiero, gdy leżą 4 karty (np. D♥ D♦ D♠ + joker → D♣). Układów nie wolno przekładać.</li>
             <li>Ostatnią kartę trzeba wyrzucić. Kto zejdzie, dostaje sumę kart rywali; reszta traci tyle, ile ma kart.</li>
             <li>Gdy skończy się talia, tasujemy stos (bez wierzchniej karty).</li>
@@ -552,7 +573,9 @@ document.addEventListener("click", (ev) => {
     const flip = t.closest("[data-flip]");
     if (flip) {
         try {
+            const snap = snapshot(draft);
             E.draftFlipRun(draft, Number(flip.dataset.flip));
+            draft.history.push(snap);
         } catch (err) {
             toast(err.message);
         }
@@ -585,7 +608,11 @@ document.addEventListener("click", (ev) => {
     if (act === "meld") return meldSelected();
     if (act === "discard") return discardSelected();
     if (act === "undo") return undoDraft();
-    if (act === "return") return returnDiscard();
+    if (act === "undo-step") return undoStep();
+    if (act === "return") {
+        if (!confirm("Karta wróci na stos, a Ty tracisz tę turę (bez dobierania z talii). Oddać?")) return;
+        return returnDiscard();
+    }
     if (act === "save") return saveResult();
     if (act === "next") return nextRound();
     if (act === "close") return closeModal();
