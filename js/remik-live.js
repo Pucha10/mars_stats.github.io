@@ -509,7 +509,7 @@ function openRules() {
             <li>Tura: dobierz kartę z talii albo ze stosu → wykładaj / dokładaj → wyrzuć 1 kartę.</li>
             <li><b>Sekwens</b>: min. 3 kolejne karty w jednym kolorze (A-2-3 i Q-K-A tak, K-A-2 nie). <b>Grupa</b>: 3–4 karty tej samej wartości w różnych kolorach.</li>
             <li>Jokery zastępują dowolną kartę, może ich być kilka w układzie (min. 1 prawdziwa karta).</li>
-            <li><b>Pierwsze wyłożenie</b>: min. 51 pkt i co najmniej jeden czysty sekwens (bez jokera). As 11 (w A-2-3 = 1), figury 10, reszta wg oczek, joker jak karta, którą zastępuje.</li>
+            <li><b>Pierwsze wyłożenie</b>: min. 51 pkt i co najmniej jeden czysty sekwens (bez jokera). As 10 (w A-2-3 = 1), figury 10, reszta wg oczek, joker jak karta, którą zastępuje.</li>
             <li>Ze stosu przed wyłożeniem tylko wtedy, gdy w tej turze schodzisz z ręki.</li>
             <li>Po wyłożeniu dokładasz do wszystkich układów i podmieniasz jokery. Układów nie wolno przekładać.</li>
             <li>Ostatnią kartę trzeba wyrzucić. Kto zejdzie, dostaje sumę kart rywali; reszta traci tyle, ile ma kart.</li>
