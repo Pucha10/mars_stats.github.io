@@ -273,6 +273,8 @@ function render() {
     renderActions();
     renderMe();
     renderHand(hand);
+    updateSeen(); // pamięć widzianych kart do analizy – zbierana przez całe rozdanie
+    if (modalKind === "analysis") openAnalysis(); // otwarta analiza aktualizuje się na bieżąco
     if (state && state.phase === "round_end") openRoundEnd();
     else if (modalKind === "round_end") closeModal();
 }
@@ -549,16 +551,36 @@ function openRules() {
     );
 }
 
-// Ukryta analiza (przycisk na dole „Zasad”): szansa, że następna karta z talii to dana karta.
-// Liczona tylko z tego, co widzi gracz: jego ręka, układy na stole i stos.
+// Ukryta analiza (przycisk na dole „Zasad”): szansa (%), że następna karta z talii to dana karta.
+// Liczona tylko z tego, co widział ten gracz: jego ręka, stół i stos – także karty, które leżały na stosie
+// wcześniej, a potem zabrał je rywal (pamięć na tym telefonie, osobno dla każdego rozdania).
+const seenKey = () => `remik-live-seen-${gameId}-${me}`;
+function updateSeen() {
+    if (!state || !state.hands[me]) return null;
+    let mem = null;
+    try {
+        mem = JSON.parse(localStorage.getItem(seenKey()));
+    } catch (_) {}
+    const round = rounds.length + 1;
+    // nowe rozdanie albo stos przetasowany z powrotem do talii → widziane karty znów mogą być w talii
+    if (!mem || mem.round !== round || mem.dealer !== state.dealer || state.deck.length > mem.deck)
+        mem = { round, dealer: state.dealer, deck: state.deck.length, cards: [] };
+    const visible = [...state.hands[me], ...state.discard, ...state.melds.flatMap((m) => m.items.map((it) => it.c))];
+    mem.deck = state.deck.length;
+    mem.cards = [...new Set([...mem.cards, ...visible])];
+    try {
+        localStorage.setItem(seenKey(), JSON.stringify(mem));
+    } catch (_) {}
+    return mem;
+}
 function openAnalysis() {
-    if (!state || !state.hands[me]) return;
+    if (!state || !state.hands[me] || state.phase === "round_end") return closeModal();
+    const mem = updateSeen();
     const hand = draft ? draft.hand : state.hands[me];
     const melds = draft ? draft.melds : state.melds;
-    const known = [...hand, ...state.discard, ...melds.flatMap((m) => m.items.map((it) => it.c))];
+    const known = [...(mem ? mem.cards : []), ...hand, ...state.discard, ...melds.flatMap((m) => m.items.map((it) => it.c))];
     const { unknown, left } = E.cardOdds(known);
-    const pct = (n) => (unknown ? (100 * n) / unknown : 0);
-    const fmt = (n) => (n ? pct(n).toFixed(1).replace(".", ",") : "–");
+    const fmt = (n) => (n && unknown ? ((100 * n) / unknown).toFixed(1).replace(".", ",") : "–");
     const SUIT_NAMES = { S: "♠", H: "♥", C: "♣", D: "♦" };
     const rows = ["S", "H", "C", "D"]
         .map(
@@ -568,18 +590,14 @@ function openAnalysis() {
             }).join("")}</tr>`,
         )
         .join("");
-    const others = players().filter((p) => p !== me).reduce((a, p) => a + (state.hands[p] || []).length, 0);
     openModal(
         "analysis",
-        "Analiza kart",
-        `<p class="rl-an-note">Szansa (%), że <b>następna karta z talii</b> to dana karta. Liczone tylko z tego, co widzisz: Twoja ręka, stół i stos.
-            Nieznanych kart: <b>${unknown}</b> (talia ${state.deck.length} + ręce rywali ${others}).</p>
-        <div class="rl-an-wrap"><table class="rl-an">
+        "Analiza",
+        `<div class="rl-an-wrap"><table class="rl-an">
             <thead><tr><th></th>${E.RANKS.map((r) => `<th>${r}</th>`).join("")}</tr></thead>
             <tbody>${rows}</tbody>
         </table></div>
-        <p class="rl-an-joker">Joker: <b>${fmt(left.X)}${left.X ? " %" : ""}</b> <span class="muted">(zostało ${left.X} z 2)</span></p>
-        <p class="rl-an-note muted">Pogrubione: obie kopie wciąż nieznane · „–”: obie już widziałeś.</p>
+        <p class="rl-an-joker">Joker <b class="n${left.X}">${fmt(left.X)}</b></p>
         <div class="rl-choices"><button type="button" class="btn btn-primary" data-act="close">Zamknij</button></div>`,
     );
 }

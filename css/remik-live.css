@@ -634,4 +634,12 @@ body.rl {
 .rl-an-joker {
     margin: 10px 0 6px;
     font-size: 14px;
+    color: var(--muted);
+}
+.rl-an-joker b {
+    margin-left: 6px;
+    color: var(--text);
+}
+.rl-an-joker b.n0 {
+    color: var(--faint);
 }
