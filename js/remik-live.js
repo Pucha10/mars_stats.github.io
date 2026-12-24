@@ -273,6 +273,8 @@ function render() {
     renderActions();
     renderMe();
     renderHand(hand);
+    updateSeen(); // pamięć widzianych kart do analizy – zbierana przez całe rozdanie
+    if (modalKind === "analysis") openAnalysis(); // otwarta analiza aktualizuje się na bieżąco
     if (state && state.phase === "round_end") openRoundEnd();
     else if (modalKind === "round_end") closeModal();
 }
@@ -544,7 +546,59 @@ function openRules() {
             <li>Ostatnią kartę trzeba wyrzucić. Kto zejdzie, dostaje sumę kart rywali; reszta traci tyle, ile ma kart.</li>
             <li>Gdy skończy się talia, tasujemy stos (bez wierzchniej karty).</li>
         </ul>
-        <div class="rl-choices"><button type="button" class="btn btn-primary" data-act="close">OK</button></div>`,
+        <div class="rl-choices"><button type="button" class="btn btn-primary" data-act="close">OK</button></div>
+        ${state && state.hands[me] && state.phase !== "round_end" ? `<button type="button" class="rl-secret" data-act="analysis">analiza</button>` : ""}`,
+    );
+}
+
+// Ukryta analiza (przycisk na dole „Zasad”): szansa (%), że następna karta z talii to dana karta.
+// Liczona tylko z tego, co widział ten gracz: jego ręka, stół i stos – także karty, które leżały na stosie
+// wcześniej, a potem zabrał je rywal (pamięć na tym telefonie, osobno dla każdego rozdania).
+const seenKey = () => `remik-live-seen-${gameId}-${me}`;
+function updateSeen() {
+    if (!state || !state.hands[me]) return null;
+    let mem = null;
+    try {
+        mem = JSON.parse(localStorage.getItem(seenKey()));
+    } catch (_) {}
+    const round = rounds.length + 1;
+    // nowe rozdanie albo stos przetasowany z powrotem do talii → widziane karty znów mogą być w talii
+    if (!mem || mem.round !== round || mem.dealer !== state.dealer || state.deck.length > mem.deck)
+        mem = { round, dealer: state.dealer, deck: state.deck.length, cards: [] };
+    const visible = [...state.hands[me], ...state.discard, ...state.melds.flatMap((m) => m.items.map((it) => it.c))];
+    mem.deck = state.deck.length;
+    mem.cards = [...new Set([...mem.cards, ...visible])];
+    try {
+        localStorage.setItem(seenKey(), JSON.stringify(mem));
+    } catch (_) {}
+    return mem;
+}
+function openAnalysis() {
+    if (!state || !state.hands[me] || state.phase === "round_end") return closeModal();
+    const mem = updateSeen();
+    const hand = draft ? draft.hand : state.hands[me];
+    const melds = draft ? draft.melds : state.melds;
+    const known = [...(mem ? mem.cards : []), ...hand, ...state.discard, ...melds.flatMap((m) => m.items.map((it) => it.c))];
+    const { unknown, left } = E.cardOdds(known);
+    const fmt = (n) => (n && unknown ? ((100 * n) / unknown).toFixed(1).replace(".", ",") : "–");
+    const SUIT_NAMES = { S: "♠", H: "♥", C: "♣", D: "♦" };
+    const rows = ["S", "H", "C", "D"]
+        .map(
+            (s) => `<tr><th class="${s === "H" || s === "D" ? "red" : ""}">${SUIT_NAMES[s]}</th>${E.RANKS.map((r) => {
+                const n = left[r + s];
+                return `<td class="n${n}">${fmt(n)}</td>`;
+            }).join("")}</tr>`,
+        )
+        .join("");
+    openModal(
+        "analysis",
+        "Analiza",
+        `<div class="rl-an-wrap"><table class="rl-an">
+            <thead><tr><th></th>${E.RANKS.map((r) => `<th>${r}</th>`).join("")}</tr></thead>
+            <tbody>${rows}</tbody>
+        </table></div>
+        <p class="rl-an-joker">Joker <b class="n${left.X}">${fmt(left.X)}</b></p>
+        <div class="rl-choices"><button type="button" class="btn btn-primary" data-act="close">Zamknij</button></div>`,
     );
 }
 
@@ -616,6 +670,7 @@ document.addEventListener("click", (ev) => {
     if (act === "save") return saveResult();
     if (act === "next") return nextRound();
     if (act === "close") return closeModal();
+    if (act === "analysis") return openAnalysis();
     if (act === "profile") return openProfile();
     if (act === "gather") return gatherSelected();
     if (act === "sort") {
