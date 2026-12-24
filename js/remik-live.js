@@ -544,7 +544,43 @@ function openRules() {
             <li>Ostatnią kartę trzeba wyrzucić. Kto zejdzie, dostaje sumę kart rywali; reszta traci tyle, ile ma kart.</li>
             <li>Gdy skończy się talia, tasujemy stos (bez wierzchniej karty).</li>
         </ul>
-        <div class="rl-choices"><button type="button" class="btn btn-primary" data-act="close">OK</button></div>`,
+        <div class="rl-choices"><button type="button" class="btn btn-primary" data-act="close">OK</button></div>
+        ${state && state.hands[me] && state.phase !== "round_end" ? `<button type="button" class="rl-secret" data-act="analysis">analiza</button>` : ""}`,
+    );
+}
+
+// Ukryta analiza (przycisk na dole „Zasad”): szansa, że następna karta z talii to dana karta.
+// Liczona tylko z tego, co widzi gracz: jego ręka, układy na stole i stos.
+function openAnalysis() {
+    if (!state || !state.hands[me]) return;
+    const hand = draft ? draft.hand : state.hands[me];
+    const melds = draft ? draft.melds : state.melds;
+    const known = [...hand, ...state.discard, ...melds.flatMap((m) => m.items.map((it) => it.c))];
+    const { unknown, left } = E.cardOdds(known);
+    const pct = (n) => (unknown ? (100 * n) / unknown : 0);
+    const fmt = (n) => (n ? pct(n).toFixed(1).replace(".", ",") : "–");
+    const SUIT_NAMES = { S: "♠", H: "♥", C: "♣", D: "♦" };
+    const rows = ["S", "H", "C", "D"]
+        .map(
+            (s) => `<tr><th class="${s === "H" || s === "D" ? "red" : ""}">${SUIT_NAMES[s]}</th>${E.RANKS.map((r) => {
+                const n = left[r + s];
+                return `<td class="n${n}">${fmt(n)}</td>`;
+            }).join("")}</tr>`,
+        )
+        .join("");
+    const others = players().filter((p) => p !== me).reduce((a, p) => a + (state.hands[p] || []).length, 0);
+    openModal(
+        "analysis",
+        "Analiza kart",
+        `<p class="rl-an-note">Szansa (%), że <b>następna karta z talii</b> to dana karta. Liczone tylko z tego, co widzisz: Twoja ręka, stół i stos.
+            Nieznanych kart: <b>${unknown}</b> (talia ${state.deck.length} + ręce rywali ${others}).</p>
+        <div class="rl-an-wrap"><table class="rl-an">
+            <thead><tr><th></th>${E.RANKS.map((r) => `<th>${r}</th>`).join("")}</tr></thead>
+            <tbody>${rows}</tbody>
+        </table></div>
+        <p class="rl-an-joker">Joker: <b>${fmt(left.X)}${left.X ? " %" : ""}</b> <span class="muted">(zostało ${left.X} z 2)</span></p>
+        <p class="rl-an-note muted">Pogrubione: obie kopie wciąż nieznane · „–”: obie już widziałeś.</p>
+        <div class="rl-choices"><button type="button" class="btn btn-primary" data-act="close">Zamknij</button></div>`,
     );
 }
 
@@ -616,6 +652,7 @@ document.addEventListener("click", (ev) => {
     if (act === "save") return saveResult();
     if (act === "next") return nextRound();
     if (act === "close") return closeModal();
+    if (act === "analysis") return openAnalysis();
     if (act === "profile") return openProfile();
     if (act === "gather") return gatherSelected();
     if (act === "sort") {

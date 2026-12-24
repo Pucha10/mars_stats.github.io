@@ -574,3 +574,64 @@ body.rl {
     font-size: 10px;
     font-weight: 800;
 }
+
+/* ---------- ukryta analiza kart (w Zasadach) ---------- */
+.rl-secret {
+    display: block;
+    margin: 14px auto 0;
+    padding: 4px 10px;
+    border: 0;
+    background: none;
+    color: var(--faint);
+    opacity: 0.35;
+    font: inherit;
+    font-size: 11px;
+}
+.rl-an-note {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.4;
+}
+.rl-an-wrap {
+    overflow-x: auto;
+    margin: 0 -4px;
+}
+.rl-an {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+.rl-an th {
+    padding: 4px 1px;
+    color: var(--muted);
+    font-weight: 700;
+}
+.rl-an tbody th {
+    font-size: 15px;
+    color: var(--text);
+}
+.rl-an tbody th.red {
+    color: #f87171;
+}
+.rl-an td {
+    padding: 6px 1px;
+    border: 1px solid var(--line);
+}
+.rl-an td.n0 {
+    color: var(--faint);
+}
+.rl-an td.n1 {
+    background: rgba(52, 211, 153, 0.1);
+}
+.rl-an td.n2 {
+    background: rgba(52, 211, 153, 0.25);
+    font-weight: 800;
+    color: var(--text);
+}
+.rl-an-joker {
+    margin: 10px 0 6px;
+    font-size: 14px;
+}

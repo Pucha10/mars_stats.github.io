@@ -365,7 +365,24 @@
         });
     }
 
+    // Analiza kart z punktu widzenia gracza: tylko jawne informacje (własna ręka, układy na stole, stos).
+    // Nieznane karty = talia + ręce rywali; każda z nich równie prawdopodobnie jest następną kartą z talii.
+    // Zwraca { unknown, left: {"AH": 0..2, ..., "X": 0..2} }.
+    const typeOf = (c) => (isJoker(c) ? "X" : c.slice(0, -1));
+    function cardOdds(knownCards) {
+        const left = {};
+        for (const c of newDeck()) left[typeOf(c)] = (left[typeOf(c)] || 0) + 1;
+        const seen = new Set();
+        for (const c of knownCards) {
+            if (seen.has(c)) continue;
+            seen.add(c);
+            left[typeOf(c)]--;
+        }
+        return { unknown: 106 - seen.size, left };
+    }
+
     const api = {
+        cardOdds, SUITS, RANKS,
         OPEN_MIN, SUIT_SYMBOL, newDeck, shuffle, isJoker, parse, label, rankName, rankValue,
         meldPoints, isClean, meldText, runOptions, setOptions, newMeldOptions, addOptions, swapJoker,
         deal, nextPlayer, drawFromDeck, drawFromDiscard, returnDiscard,
