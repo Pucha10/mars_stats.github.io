@@ -643,3 +643,60 @@ body.rl {
 .rl-an-joker b.n0 {
     color: var(--faint);
 }
+.rl-an td[data-an],
+.rl-an-jk {
+    cursor: pointer;
+}
+.rl-an td.is-pick {
+    outline: 2px solid var(--gold, #fbbf24);
+    outline-offset: -2px;
+    color: var(--text);
+}
+.rl-an-jk {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+}
+.rl-an-jk.is-pick {
+    border-color: var(--gold, #fbbf24);
+}
+.rl-an-hint {
+    margin: 4px 0 0;
+    font-size: 11px;
+    color: var(--faint);
+    text-align: center;
+}
+.rl-an-sum {
+    margin-top: 8px;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(251, 191, 36, 0.06);
+}
+.rl-an-picked {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+}
+.rl-an-odds {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+    text-align: center;
+}
+.rl-an-odds span {
+    display: flex;
+    flex-direction: column;
+}
+.rl-an-odds small {
+    font-size: 11px;
+    color: var(--muted);
+}
+.rl-an-odds b {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+}

@@ -573,6 +573,7 @@ function updateSeen() {
     } catch (_) {}
     return mem;
 }
+let anSel = []; // karty zaznaczone w analizie (np. "5H", "X") – łączna szansa
 function openAnalysis() {
     if (!state || !state.hands[me] || state.phase === "round_end") return closeModal();
     const mem = updateSeen();
@@ -586,7 +587,7 @@ function openAnalysis() {
         .map(
             (s) => `<tr><th class="${s === "H" || s === "D" ? "red" : ""}">${SUIT_NAMES[s]}</th>${E.RANKS.map((r) => {
                 const n = left[r + s];
-                return `<td class="n${n}">${fmt(n)}</td>`;
+                return `<td class="n${n}${anSel.includes(r + s) ? " is-pick" : ""}" data-an="${r + s}">${fmt(n)}</td>`;
             }).join("")}</tr>`,
         )
         .join("");
@@ -597,9 +598,29 @@ function openAnalysis() {
             <thead><tr><th></th>${E.RANKS.map((r) => `<th>${r}</th>`).join("")}</tr></thead>
             <tbody>${rows}</tbody>
         </table></div>
-        <p class="rl-an-joker">Joker <b class="n${left.X}">${fmt(left.X)}</b></p>
+        <p class="rl-an-joker"><span class="rl-an-jk${anSel.includes("X") ? " is-pick" : ""}" data-an="X">Joker <b class="n${left.X}">${fmt(left.X)}</b></span></p>
+        ${anSummary(left, unknown)}
         <div class="rl-choices"><button type="button" class="btn btn-primary" data-act="close">Zamknij</button></div>`,
     );
+}
+
+// Łączna szansa dla zaznaczonych kart: w najbliższym dobraniu i w kilku kolejnych
+function anSummary(left, unknown) {
+    if (!anSel.length) return `<p class="rl-an-hint">stuknij karty, żeby policzyć łączną szansę</p>`;
+    const good = anSel.reduce((a, k) => a + (left[k] || 0), 0);
+    const pc = (draws) => (100 * E.chanceWithin(good, unknown, draws)).toFixed(1).replace(".", ",");
+    const names = anSel
+        .map((k) => (k === "X" ? "Joker" : `${k.slice(0, -1)}${E.SUIT_SYMBOL[k.slice(-1)]}`))
+        .join(" ");
+    return `<div class="rl-an-sum">
+        <div class="rl-an-picked"><b>${esc(names)}</b><button type="button" class="rl-link" data-act="an-clear">wyczyść</button></div>
+        <div class="rl-an-odds">
+            <span><small>1 dobranie</small><b>${pc(1)}%</b></span>
+            <span><small>3</small><b>${pc(3)}%</b></span>
+            <span><small>5</small><b>${pc(5)}%</b></span>
+            <span><small>10</small><b>${pc(10)}%</b></span>
+        </div>
+    </div>`;
 }
 
 let toastTimer = null;
@@ -634,6 +655,12 @@ document.addEventListener("click", (ev) => {
             toast(err.message);
         }
         return render();
+    }
+    const an = t.closest("[data-an]");
+    if (an) {
+        const k = an.dataset.an;
+        anSel = anSel.includes(k) ? anSel.filter((x) => x !== k) : [...anSel, k];
+        return openAnalysis();
     }
     const meld = t.closest("[data-meld]");
     if (meld) return tapMeld(Number(meld.dataset.meld));
@@ -671,6 +698,10 @@ document.addEventListener("click", (ev) => {
     if (act === "next") return nextRound();
     if (act === "close") return closeModal();
     if (act === "analysis") return openAnalysis();
+    if (act === "an-clear") {
+        anSel = [];
+        return openAnalysis();
+    }
     if (act === "profile") return openProfile();
     if (act === "gather") return gatherSelected();
     if (act === "sort") {

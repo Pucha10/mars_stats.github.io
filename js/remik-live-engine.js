@@ -381,8 +381,16 @@
         return { unknown: 106 - seen.size, left };
     }
 
+    // Szansa, że w `draws` kolejnych kartach z puli `unknown` trafi się co najmniej jedna z `good` kart
+    function chanceWithin(good, unknown, draws) {
+        if (good <= 0 || unknown <= 0 || draws <= 0) return 0;
+        let miss = 1;
+        for (let i = 0; i < Math.min(draws, unknown); i++) miss *= Math.max(0, unknown - good - i) / (unknown - i);
+        return 1 - miss;
+    }
+
     const api = {
-        cardOdds, SUITS, RANKS,
+        cardOdds, chanceWithin, SUITS, RANKS,
         OPEN_MIN, SUIT_SYMBOL, newDeck, shuffle, isJoker, parse, label, rankName, rankValue,
         meldPoints, isClean, meldText, runOptions, setOptions, newMeldOptions, addOptions, swapJoker,
         deal, nextPlayer, drawFromDeck, drawFromDiscard, returnDiscard,
